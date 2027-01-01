@@ -71,8 +71,8 @@ const FavoriteButton = React.memo(({ recipe, size = 20 }: Props) => {
         <Ionicons name="heart" size={size} color={colors.favoriteActive} />
       </Animated.View>
 
-      {/* Invisible placeholder for sizing */}
-      <Ionicons name="heart-outline" size={size} color="transparent" />
+      {/* Invisible placeholder for sizing; Android draws a "transparent" icon in black */}
+      <Ionicons name="heart-outline" size={size} style={styles.hidden} />
     </AnimatedPressable>
   );
 });
@@ -83,6 +83,9 @@ const styles = StyleSheet.create({
   container: {
     padding: spacing.xs,
     position: 'relative',
+  },
+  hidden: {
+    opacity: 0,
   },
   iconCenter: {
     justifyContent: 'center',

@@ -5,6 +5,7 @@ import { spacing, radius } from '../../constants/spacing';
 import { typography } from '../../constants/typography';
 import { Recipe } from '../../types/recipe';
 import FavoriteButton from './FavoriteButton';
+import RecipeImage from './RecipeImage';
 
 interface Props {
   recipe: Recipe;
@@ -20,7 +21,7 @@ const RecipeListItem = React.memo(({ recipe, onPress }: Props) => {
       accessibilityLabel={`${recipe.name}, ${recipe.description}, ${recipe.calories} kalori`}
     >
       {/* Thumbnail */}
-      <View style={[styles.thumbnail, { backgroundColor: recipe.thumbnail }]} />
+      <RecipeImage recipe={recipe} style={styles.thumbnail} />
 
       {/* Text Group */}
       <View style={styles.textGroup}>
