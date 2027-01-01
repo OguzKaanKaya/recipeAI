@@ -8,7 +8,7 @@
   },
   "scripts": {
     "start": "node src/index.ts",
-    "dev": "node src/dev.ts",
+    "dev": "node --env-file-if-exists=.env src/dev.ts",
     "migrate": "node --env-file-if-exists=.env src/migrate.ts",
     "import": "node --env-file-if-exists=.env src/import.ts",
     "typecheck": "tsc --noEmit",

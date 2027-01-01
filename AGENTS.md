@@ -204,10 +204,10 @@ Priority: 1–3 high, 4–7 medium, 8–13 low.
 
 ## 9. Planned: Backend (Planlanan: Backend)
 
-**Status: Phase 1 is approved. The Phase 2 code is in `server/`, but it is not deployed and no data is imported. Phases 3 and 4 are NOT built.** Sections 1–8 describe the app, which still uses local SQLite and calls Gemini directly.
+**Status: Phases 1 and 2 are done.** The API runs on Railway at `https://recipeai-production-690a6702.up.railway.app` with all 562 recipes and images. **The Phase 3 code is written but not deployed or tried with a real key. Phase 4 is NOT built:** the app still uses local SQLite and calls Gemini directly, as sections 1–8 describe.
 
 ### Structure
-- Railway (Hobby plan), in a `server/` folder in this repository. Images go in a Railway Bucket.
+- Railway (Hobby plan, with a spending limit), in a `server/` folder in this repository. Images are in a private Railway Bucket. **Railway deploys from `main`, not `dev`:** work on `dev`, then open a pull request to `main`; merging it deploys the server.
 - Node.js, TypeScript, Hono, Railway Postgres.
 - Check the current Railway documentation before each phase. `railway.json` is no longer supported; settings live in the dashboard.
 - In `server/`: `npm run dev` (in-memory database with `data/recipes.db`), `npm test`, `npm run typecheck`, `npm run migrate`, `npm run import -- <file.db> [--dry-run]`, `npm run upload-images -- <folder> [--dry-run]`.
@@ -219,9 +219,11 @@ Priority: 1–3 high, 4–7 medium, 8–13 low.
 - The import updates by ID, never changes the source file, and stops if an ID belongs to another recipe. Recipe IDs must not change. Migration 002 deletes the 8 old test recipes.
 - `imageUrl` is `null` until `upload-images` has sent that recipe's JPEG to the Bucket. Don't use TheMealDB's own image links.
 ### Phase 3 — Gemini
-- `POST /ai/suggest` and `POST /ai/analyze`. The key lives only on the server (`GEMINI_API_KEY`).
-- Limits, adjustable through Railway variables: 20 requests per hour per IP, 200 per day in total, 10 MB per request.
-- Use `gemini-3.5-flash-lite`; `gemini-2.5-flash` is retired. The free plan is used for now. **Switch to the paid plan before release:** on the free plan, Google uses submitted content, including photos, to improve its products.
+- `POST /ai/suggest` (`{ text, filters }` → `LLMResponse`) and `POST /ai/analyze` (`{ image }`, base64 → `{ name, calories, protein, carbs, fat }`). The key lives only on the server (`GEMINI_API_KEY`).
+- `gemini.ts` uses the Interactions API with `store: false`. Never log or store the user's text, photo, or IP; IPs are hashed with `IP_HASH_SECRET`. If either variable is missing, only the AI endpoints are off.
+- Limits (`limits.ts`, table `ai_usage`), adjustable through Railway variables: 20 requests per hour per IP, 200 per day in total (Turkish time), 10 MB per request. Still to test on Railway: whether a forged `X-Real-IP` gets around the IP limit.
+- Use `gemini-3.5-flash-lite`; `gemini-2.5-flash` is retired. The free plan is used for now. **Switch to the paid plan before release:** on the free plan, Google uses submitted content, including photos, to improve its products and people may review it, and the terms don't allow offering the app in the EEA, the UK, or Switzerland.
+- The Gemini terms also exclude apps likely to be used by people under 18. Settle the store age rating before release.
 ### Phase 4 — App
 - Load recipes and send AI requests through the API (`EXPO_PUBLIC_API_URL`).
 - Load page by page, with loading, error, and empty states.
@@ -234,7 +236,7 @@ Priority: 1–3 high, 4–7 medium, 8–13 low.
 
 ## 10. Next steps
 
-1. Finish Phase 2 (deploy, import the 562 recipes, upload the images), then build Phases 3 and 4. This covers known issue 1.
+1. Deploy and test Phase 3, then build Phase 4. This covers known issue 1.
 2. Settle the TheMealDB terms (issue 2), fix issues 3 and 4, and test on iOS and Android devices.
 3. Build the real Settings screen: profile, language, notifications.
 4. **Decision pending:** a separate `userdata.db` for user interactions (`user_signals` and `recipe_interactions` tables). It is not settled whether this will be built.
