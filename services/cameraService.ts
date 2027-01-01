@@ -1,4 +1,5 @@
 import * as ImagePicker from 'expo-image-picker';
+import { getStrings } from '../hooks/useStrings';
 
 const PICKER_OPTIONS: ImagePicker.ImagePickerOptions = {
   mediaTypes: ['images'],
@@ -14,7 +15,7 @@ function extractBase64(result: ImagePicker.ImagePickerResult): string {
   }
   const base64 = result.assets[0].base64;
   if (!base64) {
-    throw new Error('Fotoğraf işlenemedi. Lütfen tekrar deneyin.');
+    throw new Error(getStrings().camera.processError);
   }
   return base64;
 }
@@ -35,7 +36,7 @@ export const cameraService = {
   pickFromGallery: async (): Promise<string> => {
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (status !== 'granted') {
-      throw new Error('Galeri erişim izni verilmedi. Lütfen ayarlardan izin verin.');
+      throw new Error(getStrings().camera.galleryPermission);
     }
     const result = await ImagePicker.launchImageLibraryAsync(PICKER_OPTIONS);
     return extractBase64(result);

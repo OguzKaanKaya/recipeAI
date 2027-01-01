@@ -25,6 +25,7 @@ import { spacing, radius } from '../../constants/spacing';
 import { shadows } from '../../constants/shadows';
 import { typography } from '../../constants/typography';
 import { Recipe } from '../../types/recipe';
+import { useStrings } from '../../hooks/useStrings';
 import GlassContainer from '../shared/GlassContainer';
 import RecipeListItem from './RecipeListItem';
 // RecipeDetailOverlay bu bileşen içinde fragment olarak render edilir.
@@ -92,6 +93,7 @@ const ExpandedOverlay = React.memo(({
   recipes,
   initialLayout,
 }: Props) => {
+  const s = useStrings();
   const backdropOpacity = useSharedValue(0);
   const contentTranslateY = useSharedValue(60);
   const contentOpacity = useSharedValue(0);
@@ -172,7 +174,7 @@ const ExpandedOverlay = React.memo(({
           style={StyleSheet.absoluteFill}
           onPress={handleClose}
           accessibilityRole="button"
-          accessibilityLabel="Arka plana bas, kapat"
+          accessibilityLabel={s.common.closeBackdrop}
         />
       </Animated.View>
 
@@ -188,7 +190,7 @@ const ExpandedOverlay = React.memo(({
               <View
                 style={styles.handleBar}
                 accessibilityRole="none"
-                accessibilityLabel="Aşağı kaydır, kapat"
+                accessibilityLabel={s.common.swipeToClose}
               />
 
               {/* Header */}
@@ -206,7 +208,7 @@ const ExpandedOverlay = React.memo(({
                   onPress={handleClose}
                   style={styles.closeButton}
                   accessibilityRole="button"
-                  accessibilityLabel={`${title} panelini kapat`}
+                  accessibilityLabel={s.recipes.closeList(title)}
                   hitSlop={8}
                 >
                   <MaterialCommunityIcons name="close" size={24} color={colors.textMuted} />
@@ -224,7 +226,7 @@ const ExpandedOverlay = React.memo(({
                     color={colors.accent}
                     style={styles.emptyIcon}
                   />
-                  <Text style={styles.emptyText}>Henüz favori tarifin yok</Text>
+                  <Text style={styles.emptyText}>{s.recipes.empty}</Text>
                 </View>
               ) : (
                 <ScrollView
@@ -232,7 +234,7 @@ const ExpandedOverlay = React.memo(({
                   showsVerticalScrollIndicator={false}
                   contentContainerStyle={styles.scrollList}
                   accessibilityRole="list"
-                  accessibilityLabel={`${title} tarif listesi`}
+                  accessibilityLabel={s.recipes.listLabel(title)}
                 >
                   {displayRecipes.map((recipe, index) => (
                     <StaggeredItem

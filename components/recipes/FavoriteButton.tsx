@@ -11,6 +11,7 @@ import * as Haptics from 'expo-haptics';
 import { colors } from '../../constants/colors';
 import { spacing } from '../../constants/spacing';
 import { Recipe } from '../../types/recipe';
+import { useStrings } from '../../hooks/useStrings';
 import { useFavorites } from '../../hooks/useFavorites';
 import AnimatedPressable from '../shared/AnimatedPressable';
 
@@ -21,6 +22,7 @@ interface Props {
 }
 
 const FavoriteButton = React.memo(({ recipeId, recipe, size = 20 }: Props) => {
+  const s = useStrings();
   const { isFavorite, toggleFavorite, isAiSaved, unsaveAiRecipe, toggleAiRecipe } = useFavorites();
   const active = isFavorite(recipeId) || isAiSaved(recipeId);
 
@@ -61,7 +63,7 @@ const FavoriteButton = React.memo(({ recipeId, recipe, size = 20 }: Props) => {
       onPress={handlePress}
       style={[styles.container, scaleStyle]}
       accessibilityRole="button"
-      accessibilityLabel={active ? 'Favorilerden çıkar' : 'Favorilere ekle'}
+      accessibilityLabel={active ? s.common.removeFavorite : s.common.addFavorite}
       accessibilityState={{ selected: active }}
     >
       {/* Boş kalp (gri) */}

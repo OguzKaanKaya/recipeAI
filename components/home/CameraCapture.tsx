@@ -20,6 +20,7 @@ import { colors } from '../../constants/colors';
 import { spacing, radius } from '../../constants/spacing';
 import { typography } from '../../constants/typography';
 import { shadows } from '../../constants/shadows';
+import { useStrings } from '../../hooks/useStrings';
 import AnimatedPressable from '../shared/AnimatedPressable';
 import { cameraService } from '../../services/cameraService';
 import { useCalorieStore } from '../../store/calorieStore';
@@ -27,6 +28,7 @@ import { useCalorieStore } from '../../store/calorieStore';
 const SPRING = { mass: 0.6, damping: 18, stiffness: 200 };
 
 const CameraCapture = React.memo(() => {
+  const s = useStrings();
   const analyzeImage = useCalorieStore((state) => state.analyzeImage);
   const [sheetVisible, setSheetVisible] = useState(false);
 
@@ -59,18 +61,18 @@ const CameraCapture = React.memo(() => {
       try {
         const hasPermission = await cameraService.requestPermission();
         if (!hasPermission) {
-          Alert.alert('İzin Gerekli', 'Kamera izni verilmedi. Lütfen ayarlardan izin verin.');
+          Alert.alert(s.camera.permissionTitle, s.camera.permissionText);
           return;
         }
         const base64 = await cameraService.captureFood();
         await analyzeImage(base64);
       } catch (err: any) {
         if (!err.message?.includes('iptal')) {
-          Alert.alert('Hata', err.message || 'Bir hata oluştu.');
+          Alert.alert(s.common.error, err.message || s.common.genericError);
         }
       }
     }, 350);
-  }, [closeSheet, analyzeImage]);
+  }, [closeSheet, analyzeImage, s]);
 
   const handleGallery = useCallback(() => {
     closeSheet();
@@ -80,11 +82,11 @@ const CameraCapture = React.memo(() => {
         await analyzeImage(base64);
       } catch (err: any) {
         if (!err.message?.includes('iptal')) {
-          Alert.alert('Hata', err.message || 'Bir hata oluştu.');
+          Alert.alert(s.common.error, err.message || s.common.genericError);
         }
       }
     }, 350);
-  }, [closeSheet, analyzeImage]);
+  }, [closeSheet, analyzeImage, s]);
 
   const backdropStyle = useAnimatedStyle(() => ({ opacity: backdropOpacity.value }));
   const sheetStyle = useAnimatedStyle(() => ({
@@ -99,13 +101,13 @@ const CameraCapture = React.memo(() => {
             onPress={openSheet}
             style={styles.cameraButton}
             scaleValue={0.9}
-            accessibilityLabel="Yemeği fotoğrafla"
-            accessibilityHint="Fotoğraf çekme veya galeriden seçme seçeneklerini gösterir"
+            accessibilityLabel={s.camera.button}
+            accessibilityHint={s.camera.hint}
           >
             <MaterialCommunityIcons name="camera" size={32} color={colors.plate} />
           </AnimatedPressable>
         </View>
-        <Text style={styles.cameraText}>Yemeğini fotoğrafla, kalorisini öğren</Text>
+        <Text style={styles.cameraText}>{s.camera.caption}</Text>
       </View>
 
       <Modal
@@ -127,12 +129,12 @@ const CameraCapture = React.memo(() => {
               onPress={handleCapture}
               style={styles.option}
               accessibilityRole="button"
-              accessibilityLabel="Fotoğraf çek"
+              accessibilityLabel={s.camera.take}
             >
               <View style={styles.optionIcon}>
                 <MaterialCommunityIcons name="camera-outline" size={22} color={colors.accent} />
               </View>
-              <Text style={styles.optionLabel}>Fotoğraf çek</Text>
+              <Text style={styles.optionLabel}>{s.camera.take}</Text>
               <MaterialCommunityIcons name="chevron-right" size={18} color={colors.textMuted} />
             </AnimatedPressable>
 
@@ -142,12 +144,12 @@ const CameraCapture = React.memo(() => {
               onPress={handleGallery}
               style={styles.option}
               accessibilityRole="button"
-              accessibilityLabel="Galeriden yükle"
+              accessibilityLabel={s.camera.gallery}
             >
               <View style={styles.optionIcon}>
                 <MaterialCommunityIcons name="image-outline" size={22} color={colors.accent} />
               </View>
-              <Text style={styles.optionLabel}>Galeriden yükle</Text>
+              <Text style={styles.optionLabel}>{s.camera.gallery}</Text>
               <MaterialCommunityIcons name="chevron-right" size={18} color={colors.textMuted} />
             </AnimatedPressable>
           </Animated.View>

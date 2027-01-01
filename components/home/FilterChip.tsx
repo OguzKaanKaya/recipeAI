@@ -10,20 +10,22 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { colors } from '../../constants/colors';
 import { spacing, radius } from '../../constants/spacing';
 import { typography } from '../../constants/typography';
+import { FilterId } from '../../types/settings';
 import AnimatedPressable from '../shared/AnimatedPressable';
 
 interface Props {
+  id: FilterId;
   label: string;
   icon: keyof typeof MaterialCommunityIcons.glyphMap;
   selected: boolean;
-  onPress: (label: string) => void;
+  onPress: (id: FilterId) => void;
 }
 
 /**
  * Pill/chip stilinde filtre butonu.
  * Seçildiğinde renk ve ölçek animasyonu gerçekleştirir.
  */
-const FilterChip = React.memo(({ label, icon, selected, onPress }: Props) => {
+const FilterChip = React.memo(({ id, label, icon, selected, onPress }: Props) => {
   const progress = useSharedValue(selected ? 1 : 0);
 
   useEffect(() => {
@@ -31,8 +33,8 @@ const FilterChip = React.memo(({ label, icon, selected, onPress }: Props) => {
   }, [selected, progress]);
 
   const handlePress = useCallback(() => {
-    onPress(label);
-  }, [label, onPress]);
+    onPress(id);
+  }, [id, onPress]);
 
   const animatedStyle = useAnimatedStyle(() => {
     const backgroundColor = interpolateColor(

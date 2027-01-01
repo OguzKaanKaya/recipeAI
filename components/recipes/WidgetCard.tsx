@@ -7,6 +7,7 @@ import { spacing, radius } from '../../constants/spacing';
 import { typography } from '../../constants/typography';
 import { shadows } from '../../constants/shadows';
 import { Recipe } from '../../types/recipe';
+import { useStrings } from '../../hooks/useStrings';
 import AnimatedPressable from '../shared/AnimatedPressable';
 import RecipeImage from '../shared/RecipeImage';
 
@@ -34,6 +35,7 @@ const WidgetCard = React.memo(({
   style,
   accessibilityLabel,
 }: Props) => {
+  const s = useStrings();
   const cardRef = useRef<React.ComponentRef<typeof View>>(null);
   const isLarge = variant === 'large';
   const cover = recipes?.[0];
@@ -53,7 +55,7 @@ const WidgetCard = React.memo(({
           isLarge ? styles.largeContainer : styles.smallContainer,
           ...(style ? [style] : []),
         ]}
-        accessibilityLabel={accessibilityLabel ?? `${title} widget'ını aç`}
+        accessibilityLabel={accessibilityLabel ?? s.recipes.openList(title)}
       >
         <View style={styles.clip}>
           {cover && (
@@ -76,7 +78,7 @@ const WidgetCard = React.memo(({
               {cover && (
                 <View style={styles.footer}>
                   <Text style={styles.title} numberOfLines={1}>{cover.name}</Text>
-                  <Text style={styles.meta}>{cover.prepTime} dk · {cover.calories} kcal</Text>
+                  <Text style={styles.meta}>{s.common.minutes(cover.prepTime)} · {cover.calories} kcal</Text>
                 </View>
               )}
             </>

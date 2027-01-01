@@ -5,12 +5,12 @@ Update the relevant section whenever you change behavior, architecture, or versi
 
 ## 1. Purpose
 
-A mobile app (iOS and Android) with a Turkish interface:
+A mobile app (iOS and Android) with a Turkish (default) and English interface:
 
 - **Recipes (Tarifler):** Shows recipes from a local database in four widgets: Popüler (Popular), Favoriler (Favorites), Sana Özel (For You), Hızlı Tarifler (Quick Recipes).
 - **Home (Ana Sayfa):** The user types ingredients or a request, picks filters, and gets 3 recipe suggestions from Gemini.
 - **Calorie analysis:** The user takes a photo or picks one from the gallery; Gemini returns a calorie and macro estimate.
-- **Settings (Ayarlar):** An empty placeholder for now ("Yakında...").
+- **Settings (Ayarlar):** Food preferences, default servings, language, privacy, and about pages. Preferences only affect AI suggestions.
 - There are no user accounts and no cloud sync. The app does not use the backend in `server/` yet (section 9).
 
 ## 2. Technology and versions
@@ -84,10 +84,11 @@ Gemini has no mock fallback; it throws an error message.
 |---|---|---|
 | `store/favoritesStore.ts` | `favorites` (list of IDs), `savedAiRecipes` (full recipes) | Yes, AsyncStorage key `favorites-storage` |
 | `store/calorieStore.ts` | Analysis result, loading and error state | No |
-| `store/filterStore.ts` | Selected filter labels | No |
+| `store/filterStore.ts` | Selected filter IDs | No |
+| `store/settingsStore.ts` | Language, servings, food preferences | Yes, AsyncStorage key `settings-storage` |
 
 ### Gemini (`services/geminiService.ts`)
-- **Recipe suggestions:** `RecipeSearchBox` → `suggestRecipes(text, filters)`. Filter labels go into the prompt as they are; they are not used in database queries.
+- **Recipe suggestions:** `RecipeSearchBox` → `suggestRecipes(text, filters)`. Filters, servings, and the food preferences from Settings go into the prompt; they are not used in database queries.
 - **Calories:** `CameraCapture` → `cameraService` (base64) → `calorieStore.analyzeImage` → `analyzeFood`.
 - `extractJson` pulls the JSON out of the response, and missing fields get default values.
 - Suggestion IDs have the form `ai_<timestamp>_<index>` and do not collide between searches.
@@ -123,7 +124,7 @@ Existing code has some exceptions. These rules apply to new and changed code; do
 
 ### General
 - Make the smallest change that works. Don't change behavior or design unless asked.
-- Interface text and errors shown to the user are in Turkish.
+- Interface text and errors live in `constants/strings.ts`, in Turkish and English. Use `useStrings()` in components and `getStrings()` elsewhere.
 - `npx tsc --noEmit` must pass when you finish.
 ### TypeScript and React
 - Each component has its own file, with a `Props` interface and `StyleSheet.create` at the end of the file.
@@ -142,7 +143,7 @@ Existing code has some exceptions. These rules apply to new and changed code; do
 - `Recipe` represents both database and Gemini recipes. When adding a field, update both sources and `mockRecipes.ts` together.
 - Catch service errors and show them on screen. Never write keys in code.
 ### Accessibility
-- Every touchable element has a Turkish `accessibilityLabel` and an `accessibilityRole`.
+- Every touchable element has a translated `accessibilityLabel` and an `accessibilityRole`.
 - Report selected or active state with `accessibilityState`. Use `accessibilityViewIsModal` on modals.
 
 ## 7. Architecture and design decisions to keep
@@ -245,7 +246,7 @@ Priority: 1–4 high, 5–9 medium, 10–16 low.
 
 1. Finish Phase 2 (deploy, import the ~700 recipes), then build Phases 3 and 4. This covers known issues 1 and 2.
 2. Fix the other high-priority issues (3 and 4), and test the SDK 58 version on iOS and Android devices.
-3. Build the real Settings screen: profile, language, notifications.
+3. Extend Settings: feedback address (`constants/links.ts`), daily calorie goal (needs a food log), reminders, dark theme. Update the privacy text when the backend goes live.
 4. **Decision pending:** a separate `userdata.db` for user interactions (`user_signals` and `recipe_interactions` tables). It is not settled whether this will be built.
 5. A signal-based recommendation engine for "Sana Özel"; depends on item 4.
 6. UX candidate: users can mistake the widget card for the recipe list; a short recipe preview could be added to the card.

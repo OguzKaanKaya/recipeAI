@@ -8,6 +8,7 @@ import { typography } from '../../constants/typography';
 import { shadows } from '../../constants/shadows';
 import { suggestRecipes } from '../../services/geminiService';
 import { useFilterStore } from '../../store/filterStore';
+import { useStrings } from '../../hooks/useStrings';
 import { LLMResponse, Recipe } from '../../types/recipe';
 import AnimatedPressable from '../shared/AnimatedPressable';
 import RecipeImage from '../shared/RecipeImage';
@@ -18,6 +19,7 @@ import RecipeDetailOverlay from '../recipes/RecipeDetailOverlay';
  * Kullanıcının girdiği malzemelere göre geminiService üzerinden öneri alır.
  */
 const RecipeSearchBox = React.memo(() => {
+  const s = useStrings();
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<LLMResponse | null>(null);
@@ -36,24 +38,24 @@ const RecipeSearchBox = React.memo(() => {
       const response = await suggestRecipes(input, selectedFilters);
       setResult(response);
     } catch (err: any) {
-      setError(err.message || 'Bir hata oluştu. Lütfen tekrar deneyin.');
+      setError(err.message || s.common.retryError);
     } finally {
       setLoading(false);
     }
-  }, [input, loading, selectedFilters]);
+  }, [input, loading, selectedFilters, s]);
 
   return (
     <View style={styles.outerContainer}>
       <View style={styles.container}>
         <TextInput
           style={styles.input}
-          placeholder="Malzemelerini yaz..."
+          placeholder={s.home.placeholder}
           placeholderTextColor={colors.textMuted}
           multiline
           value={input}
           onChangeText={setInput}
-          accessibilityLabel="Tarif veya malzeme ara"
-          accessibilityHint="Malzemelerini yaz, ardından gönder butonuna bas"
+          accessibilityLabel={s.home.inputLabel}
+          accessibilityHint={s.home.inputHint}
           accessibilityRole="search"
         />
         
@@ -65,8 +67,8 @@ const RecipeSearchBox = React.memo(() => {
               onPress={handleSearch}
               disabled={!input.trim()}
               style={styles.sendButton}
-              accessibilityLabel="Tarif ara"
-              accessibilityHint="Yapay zeka ile tarif önerisi al"
+              accessibilityLabel={s.home.searchLabel}
+              accessibilityHint={s.home.searchHint}
             >
               <Feather name="arrow-right" size={20} color={colors.onAccent} />
             </AnimatedPressable>
@@ -80,19 +82,19 @@ const RecipeSearchBox = React.memo(() => {
           layout={Layout.springify()}
           style={styles.resultContainer}
         >
-          <Text style={styles.resultTitle}>Önerilen tarifler</Text>
+          <Text style={styles.resultTitle}>{s.home.suggestions}</Text>
           {result.recipes.map((recipe) => (
             <AnimatedPressable
               key={recipe.id}
               onPress={() => setSelectedRecipe(recipe)}
               style={styles.recipeRow}
-              accessibilityLabel={`${recipe.name} tarifinin detayını aç`}
+              accessibilityLabel={s.home.openRecipe(recipe.name)}
               accessibilityRole="button"
             >
               <RecipeImage imageUrl={recipe.imageUrl} style={styles.recipeThumb} iconSize={20} />
               <View style={styles.recipeTextGroup}>
                 <Text style={styles.recipeName} numberOfLines={2}>{recipe.name}</Text>
-                <Text style={styles.recipeMeta}>{recipe.prepTime} dk · {recipe.calories} kcal</Text>
+                <Text style={styles.recipeMeta}>{s.common.minutes(recipe.prepTime)} · {recipe.calories} kcal</Text>
               </View>
               <Feather name="chevron-right" size={16} color={colors.textMuted} />
             </AnimatedPressable>

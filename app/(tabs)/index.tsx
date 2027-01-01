@@ -16,6 +16,7 @@ import RecipeSearchBox from '../../components/home/RecipeSearchBox';
 import CameraCapture from '../../components/home/CameraCapture';
 import LoadingAnalysis from '../../components/home/LoadingAnalysis';
 import CalorieResultCard from '../../components/home/CalorieResultCard';
+import { useStrings } from '../../hooks/useStrings';
 import { useCalorieStore } from '../../store/calorieStore';
 
 /**
@@ -23,6 +24,7 @@ import { useCalorieStore } from '../../store/calorieStore';
  * Filtreler, yapay zeka destekli arama ve kalori takip başlatma butonunu içerir.
  */
 export default function HomeScreen() {
+  const s = useStrings();
   const isAnalyzing = useCalorieStore((state) => state.isAnalyzing);
   const currentResult = useCalorieStore((state) => state.currentResult);
 
@@ -40,7 +42,7 @@ export default function HomeScreen() {
           {/* Header */}
           <View style={styles.header}>
             
-            <Text style={styles.headerTitle}>Bugün ne pişiriyoruz?</Text>
+            <Text style={styles.headerTitle}>{s.home.title}</Text>
           </View>
 
           {/* Filter Chips */}
@@ -52,7 +54,7 @@ export default function HomeScreen() {
           {/* Divider */}
           <View style={styles.dividerRow}>
             <View style={styles.line} />
-            <Text style={styles.dividerText}>veya</Text>
+            <Text style={styles.dividerText}>{s.home.or}</Text>
             <View style={styles.line} />
           </View>
 

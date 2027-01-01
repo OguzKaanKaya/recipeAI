@@ -9,6 +9,7 @@ import TotalCaloriesHeader from '../calorie/TotalCaloriesHeader';
 import CalorieBreakdownList from '../calorie/CalorieBreakdownList';
 import NutrientCard from '../calorie/NutrientCard';
 import AnimatedPressable from '../shared/AnimatedPressable';
+import { useStrings } from '../../hooks/useStrings';
 import { useCalorieStore } from '../../store/calorieStore';
 
 interface Props {
@@ -20,6 +21,7 @@ interface Props {
  * TotalCaloriesHeader, CalorieBreakdownList ve NutrientCard bileşenlerini birleştirir.
  */
 const CalorieResultCard = React.memo(({ result }: Props) => {
+  const s = useStrings();
   const clearResult = useCalorieStore((state) => state.clearResult);
 
   const handleReset = useCallback(() => {
@@ -30,7 +32,7 @@ const CalorieResultCard = React.memo(({ result }: Props) => {
     <View
       style={styles.card}
       accessibilityRole="summary"
-      accessibilityLabel={`${result.foodName} kalori analizi`}
+      accessibilityLabel={s.analysis.resultLabel(result.foodName)}
     >
       {/* Yemek adı */}
       <View style={styles.foodNameRow}>
@@ -42,9 +44,9 @@ const CalorieResultCard = React.memo(({ result }: Props) => {
           style={styles.resetButton}
           scaleValue={0.88}
           accessibilityRole="button"
-          accessibilityLabel="Sonucu temizle"
+          accessibilityLabel={s.analysis.clearLabel}
         >
-          <Text style={styles.resetText}>Temizle</Text>
+          <Text style={styles.resetText}>{s.analysis.clear}</Text>
         </AnimatedPressable>
       </View>
 

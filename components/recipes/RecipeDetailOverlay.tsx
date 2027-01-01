@@ -30,6 +30,7 @@ import { shadows } from '../../constants/shadows';
 import { typography } from '../../constants/typography';
 import { Recipe } from '../../types/recipe';
 import { useFavorites } from '../../hooks/useFavorites';
+import { useStrings } from '../../hooks/useStrings';
 import RecipeImage from '../shared/RecipeImage';
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
@@ -69,6 +70,7 @@ const StaggeredItem = React.memo(({ children, index, baseDelay = 150 }: Staggere
 StaggeredItem.displayName = 'StaggeredItem';
 
 const AiHeartButton = React.memo(({ recipe }: { recipe: Recipe }) => {
+  const s = useStrings();
   const { isAiSaved, toggleAiRecipe } = useFavorites();
   const saved = isAiSaved(recipe.id);
 
@@ -98,7 +100,7 @@ const AiHeartButton = React.memo(({ recipe }: { recipe: Recipe }) => {
       onPress={handlePress}
       style={styles.roundButton}
       accessibilityRole="button"
-      accessibilityLabel={saved ? 'Favorilerden çıkar' : 'Favorilere ekle'}
+      accessibilityLabel={saved ? s.common.removeFavorite : s.common.addFavorite}
       accessibilityState={{ selected: saved }}
       hitSlop={8}
     >
@@ -118,6 +120,7 @@ const AiHeartButton = React.memo(({ recipe }: { recipe: Recipe }) => {
 AiHeartButton.displayName = 'AiHeartButton';
 
 const RecipeDetailOverlay = React.memo(({ visible, onClose, recipe }: Props) => {
+  const s = useStrings();
   const insets = useSafeAreaInsets();
   const backdropOpacity = useSharedValue(0);
   const contentTranslateY = useSharedValue(60);
@@ -177,9 +180,9 @@ const RecipeDetailOverlay = React.memo(({ visible, onClose, recipe }: Props) => 
   const ingredientCount = recipe.ingredients.length;
   const macros = [
     { label: 'kcal', value: `${Math.round(recipe.calories)}` },
-    { label: 'Protein', value: `${Math.round(recipe.protein)} g` },
-    { label: 'Karb.', value: `${Math.round(recipe.carbs)} g` },
-    { label: 'Yağ', value: `${Math.round(recipe.fat)} g` },
+    { label: s.nutrients.protein, value: `${Math.round(recipe.protein)} g` },
+    { label: s.nutrients.carbsShort, value: `${Math.round(recipe.carbs)} g` },
+    { label: s.nutrients.fat, value: `${Math.round(recipe.fat)} g` },
   ];
 
   return (
@@ -190,7 +193,7 @@ const RecipeDetailOverlay = React.memo(({ visible, onClose, recipe }: Props) => 
       onRequestClose={handleClose}
       statusBarTranslucent
       accessibilityViewIsModal
-      accessibilityLabel={`${recipe.name} detayları`}
+      accessibilityLabel={s.detail.label(recipe.name)}
     >
       {visible && <StatusBar style="light" />}
       <Animated.View style={[styles.backdrop, backdropStyle]}>
@@ -198,7 +201,7 @@ const RecipeDetailOverlay = React.memo(({ visible, onClose, recipe }: Props) => 
           style={StyleSheet.absoluteFill}
           onPress={handleClose}
           accessibilityRole="button"
-          accessibilityLabel="Arka plana bas, kapat"
+          accessibilityLabel={s.common.closeBackdrop}
         />
       </Animated.View>
 
@@ -224,7 +227,7 @@ const RecipeDetailOverlay = React.memo(({ visible, onClose, recipe }: Props) => 
                 onPress={handleClose}
                 style={styles.roundButton}
                 accessibilityRole="button"
-                accessibilityLabel={`${recipe.name} detayını kapat`}
+                accessibilityLabel={s.detail.close(recipe.name)}
                 hitSlop={8}
               >
                 <MaterialCommunityIcons name="close" size={22} color={colors.accent} />
@@ -240,7 +243,7 @@ const RecipeDetailOverlay = React.memo(({ visible, onClose, recipe }: Props) => 
               >
                 <Text style={styles.title} accessibilityRole="header">{recipe.name}</Text>
                 <Text style={styles.meta}>
-                  {recipe.prepTime} dk{recipe.servings ? ` · ${recipe.servings} kişilik` : ''}
+                  {s.common.minutes(recipe.prepTime)}{recipe.servings ? ` · ${s.detail.servings(recipe.servings)}` : ''}
                 </Text>
 
                 <View style={styles.macroStrip}>
@@ -251,9 +254,9 @@ const RecipeDetailOverlay = React.memo(({ visible, onClose, recipe }: Props) => 
                     </View>
                   ))}
                 </View>
-                <Text style={styles.macroNote}>Porsiyon başına yaklaşık değerler</Text>
+                <Text style={styles.macroNote}>{s.detail.perServing}</Text>
 
-                <Text style={styles.sectionTitle}>İçindekiler</Text>
+                <Text style={styles.sectionTitle}>{s.detail.ingredients}</Text>
                 {recipe.ingredients.map((ingredient, index) => (
                   <StaggeredItem key={`ing-${index}`} index={index} baseDelay={150}>
                     <View style={styles.ingredientRow}>
@@ -265,7 +268,7 @@ const RecipeDetailOverlay = React.memo(({ visible, onClose, recipe }: Props) => 
 
                 <View style={styles.sectionSpacer} />
 
-                <Text style={styles.sectionTitle}>Yapılışı</Text>
+                <Text style={styles.sectionTitle}>{s.detail.steps}</Text>
                 {recipe.steps.map((step, index) => (
                   <StaggeredItem key={`step-${index}`} index={ingredientCount + index} baseDelay={150}>
                     <View style={styles.stepRow}>
@@ -276,7 +279,7 @@ const RecipeDetailOverlay = React.memo(({ visible, onClose, recipe }: Props) => 
                 ))}
 
                 {recipe.id.startsWith('mealdb-') && (
-                  <Text style={styles.sourceNote}>Tarif ve fotoğraf: TheMealDB</Text>
+                  <Text style={styles.sourceNote}>{s.detail.source}</Text>
                 )}
 
                 <View style={styles.bottomSpacer} />

@@ -6,6 +6,7 @@ import { colors } from '../../constants/colors';
 import { spacing } from '../../constants/spacing';
 import { typography } from '../../constants/typography';
 import { Recipe } from '../../types/recipe';
+import { useStrings } from '../../hooks/useStrings';
 import { useFavorites } from '../../hooks/useFavorites';
 import {
   getPopularRecipes,
@@ -16,36 +17,39 @@ import {
 import WidgetCard from '../../components/recipes/WidgetCard';
 import ExpandedOverlay from '../../components/recipes/ExpandedOverlay';
 
+type WidgetKey = 'popular' | 'favorites' | 'forYou' | 'quick';
+
 export default function RecipesScreen() {
+  const s = useStrings();
   const { favorites, savedAiRecipes } = useFavorites();
 
-  const [widgetRecipes, setWidgetRecipes] = useState<Record<string, Recipe[]>>({
-    'Popüler': [],
-    'Favoriler': [],
-    'Sana Özel': [],
-    'Hızlı Tarifler': [],
+  const [widgetRecipes, setWidgetRecipes] = useState<Record<WidgetKey, Recipe[]>>({
+    popular: [],
+    favorites: [],
+    forYou: [],
+    quick: [],
   });
 
   useEffect(() => {
     getPopularRecipes(20).then(popular =>
-      setWidgetRecipes(prev => ({ ...prev, 'Popüler': popular }))
+      setWidgetRecipes(prev => ({ ...prev, popular }))
     );
     getRandomRecipes(5).then(random =>
-      setWidgetRecipes(prev => ({ ...prev, 'Sana Özel': random }))
+      setWidgetRecipes(prev => ({ ...prev, forYou: random }))
     );
     getQuickRecipes(20, 20).then(quick =>
-      setWidgetRecipes(prev => ({ ...prev, 'Hızlı Tarifler': quick }))
+      setWidgetRecipes(prev => ({ ...prev, quick }))
     );
   }, []);
 
   useEffect(() => {
     getRecipesByIds(favorites).then(dbFavs =>
-      setWidgetRecipes(prev => ({ ...prev, 'Favoriler': [...dbFavs, ...savedAiRecipes] }))
+      setWidgetRecipes(prev => ({ ...prev, favorites: [...dbFavs, ...savedAiRecipes] }))
     );
   }, [favorites, savedAiRecipes]);
 
   const [expandedWidget, setExpandedWidget] = useState<{
-    title: string;
+    key: WidgetKey;
     icon: keyof typeof MaterialCommunityIcons.glyphMap;
     layout: LayoutRectangle;
     recipes: Recipe[];
@@ -55,19 +59,19 @@ export default function RecipesScreen() {
   useEffect(() => {
     setExpandedWidget(prev => {
       if (!prev) return null;
-      const updated = widgetRecipes[prev.title];
+      const updated = widgetRecipes[prev.key];
       return updated ? { ...prev, recipes: updated } : prev;
     });
   }, [widgetRecipes]);
 
   const handleExpand = useCallback(
     (
-      title: string,
+      key: WidgetKey,
       icon: keyof typeof MaterialCommunityIcons.glyphMap,
       layout: LayoutRectangle,
       recipes: Recipe[],
     ) => {
-      setExpandedWidget({ title, icon, layout, recipes });
+      setExpandedWidget({ key, icon, layout, recipes });
     },
     []
   );
@@ -80,7 +84,7 @@ export default function RecipesScreen() {
     <SafeAreaView
       style={styles.safeArea}
       accessibilityRole="none"
-      accessibilityLabel="Tarifler ekranı"
+      accessibilityLabel={s.recipes.title}
     >
       <ScrollView
         contentContainerStyle={styles.scrollContent}
@@ -89,46 +93,46 @@ export default function RecipesScreen() {
         <Text
           style={styles.headerTitle}
           accessibilityRole="header"
-          accessibilityLabel="Tarifler"
+          accessibilityLabel={s.recipes.title}
         >
-          Tarifler
+          {s.recipes.title}
         </Text>
 
         <View style={styles.row}>
           <WidgetCard
-            title="Popüler"
+            title={s.recipes.popular}
             icon="fire"
-            recipes={widgetRecipes['Popüler']}
-            accessibilityLabel="Popüler tarifler"
-            onExpand={(layout, recipes) => handleExpand('Popüler', 'fire', layout, recipes ?? [])}
+            recipes={widgetRecipes.popular}
+            accessibilityLabel={s.recipes.openList(s.recipes.popular)}
+            onExpand={(layout, recipes) => handleExpand('popular', 'fire', layout, recipes ?? [])}
           />
           <WidgetCard
-            title="Favoriler"
+            title={s.recipes.favorites}
             icon="heart"
-            recipes={widgetRecipes['Favoriler']}
-            accessibilityLabel="Favori tarifler"
-            onExpand={(layout, recipes) => handleExpand('Favoriler', 'heart', layout, recipes ?? [])}
+            recipes={widgetRecipes.favorites}
+            accessibilityLabel={s.recipes.openList(s.recipes.favorites)}
+            onExpand={(layout, recipes) => handleExpand('favorites', 'heart', layout, recipes ?? [])}
           />
         </View>
 
         <WidgetCard
-          title="Sana Özel"
+          title={s.recipes.forYou}
           icon="star"
           variant="large"
-          recipes={widgetRecipes['Sana Özel']}
+          recipes={widgetRecipes.forYou}
           style={styles.largeWidget}
-          accessibilityLabel="Sana özel tarifler"
-          onExpand={(layout, recipes) => handleExpand('Sana Özel', 'star', layout, recipes ?? [])}
+          accessibilityLabel={s.recipes.openList(s.recipes.forYou)}
+          onExpand={(layout, recipes) => handleExpand('forYou', 'star', layout, recipes ?? [])}
         />
 
         <WidgetCard
-          title="Hızlı Tarifler"
+          title={s.recipes.quick}
           icon="timer-outline"
           variant="large"
-          recipes={widgetRecipes['Hızlı Tarifler']}
+          recipes={widgetRecipes.quick}
           style={styles.largeWidget}
-          accessibilityLabel="Hızlı hazırlanan tarifler"
-          onExpand={(layout, recipes) => handleExpand('Hızlı Tarifler', 'timer-outline', layout, recipes ?? [])}
+          accessibilityLabel={s.recipes.openList(s.recipes.quick)}
+          onExpand={(layout, recipes) => handleExpand('quick', 'timer-outline', layout, recipes ?? [])}
         />
       </ScrollView>
 
@@ -136,7 +140,7 @@ export default function RecipesScreen() {
         <ExpandedOverlay
           visible={!!expandedWidget}
           onClose={handleClose}
-          title={expandedWidget.title}
+          title={s.recipes[expandedWidget.key]}
           icon={expandedWidget.icon}
           recipes={expandedWidget.recipes}
           initialLayout={expandedWidget.layout}

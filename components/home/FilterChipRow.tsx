@@ -3,29 +3,32 @@ import { ScrollView, StyleSheet } from 'react-native';
 import { spacing } from '../../constants/spacing';
 import FilterChip from './FilterChip';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { useStrings } from '../../hooks/useStrings';
+import { FILTER_IDS, FilterId } from '../../types/settings';
 import { useFilterStore } from '../../store/filterStore';
 
-const CHIPS: { label: string; icon: keyof typeof MaterialCommunityIcons.glyphMap }[] = [
-  { label: "15 dk'da hazır", icon: 'lightning-bolt-outline' },
-  { label: 'Glutensiz', icon: 'barley-off' },
-  { label: 'Vegan', icon: 'leaf' },
-  { label: 'Yüksek protein', icon: 'arm-flex-outline' },
-  { label: 'Vejetaryen', icon: 'sprout-outline' },
-  { label: 'Düşük kalori', icon: 'trending-down' },
-  { label: 'Tek tencere', icon: 'pot-steam-outline' },
-  { label: 'Tatlı', icon: 'cupcake' },
-];
+const ICONS: Record<FilterId, keyof typeof MaterialCommunityIcons.glyphMap> = {
+  quick: 'lightning-bolt-outline',
+  glutenFree: 'barley-off',
+  vegan: 'leaf',
+  highProtein: 'arm-flex-outline',
+  vegetarian: 'sprout-outline',
+  lowCalorie: 'trending-down',
+  onePot: 'pot-steam-outline',
+  dessert: 'cupcake',
+};
 
 /**
  * Yatay kaydırılabilir filtre chip satırı.
  * Çoklu seçimi destekler.
  */
 const FilterChipRow = React.memo(() => {
+  const s = useStrings();
   const selectedFilters = useFilterStore((state) => state.selectedFilters);
   const toggleFilter = useFilterStore((state) => state.toggleFilter);
 
-  const handlePress = useCallback((label: string) => {
-    toggleFilter(label);
+  const handlePress = useCallback((id: FilterId) => {
+    toggleFilter(id);
   }, [toggleFilter]);
 
   return (
@@ -34,12 +37,13 @@ const FilterChipRow = React.memo(() => {
       showsHorizontalScrollIndicator={false}
       contentContainerStyle={styles.container}
     >
-      {CHIPS.map(({ label, icon }) => (
+      {FILTER_IDS.map((id) => (
         <FilterChip
-          key={label}
-          label={label}
-          icon={icon}
-          selected={selectedFilters.includes(label)}
+          key={id}
+          id={id}
+          label={s.filters[id]}
+          icon={ICONS[id]}
+          selected={selectedFilters.includes(id)}
           onPress={handlePress}
         />
       ))}
