@@ -5,12 +5,13 @@ Update the relevant section whenever you change behavior, architecture, or versi
 
 ## 1. Purpose
 
-A mobile app (iOS and Android) with a Turkish interface:
+A mobile app (iOS and Android) with a Turkish interface (English texts are ready but switched off):
 
 - **Recipes (Tarifler):** Shows recipes from our server, or from the phone when it can't be reached, in four widgets: Popüler (Popular), Favoriler (Favorites), Sana Özel (For You), Hızlı Tarifler (Quick Recipes).
 - **Home (Ana Sayfa):** The user types ingredients or a request, picks filters, and gets 3 recipe suggestions from Gemini.
 - **Calorie analysis:** The user takes a photo or picks one from the gallery; Gemini returns a calorie and macro estimate.
-- **Settings (Ayarlar):** An empty placeholder for now ("Yakında...").
+- **Welcome:** Shown once, on first launch. Asks for the user's goal; losing or gaining weight opens a short form that calculates a daily calorie goal, and discovering recipes skips it.
+- **Settings (Ayarlar):** Daily calorie goal, food preferences, default servings, privacy, and about pages. Preferences only affect AI suggestions.
 - There are no user accounts and no cloud sync. The server is in `server/` (section 9).
 
 ## 2. Technology and versions
@@ -53,7 +54,8 @@ Source: `package.json`
 | `types/` | `Recipe`, `LLMResponse`, `CalorieResult`, and shared types |
 | `data/` | The bundled `recipes.db` (generated; don't edit). `data/full/` holds the source data and images and is not in git |
 | `recipesai_db/` | The old 8-recipe test database; no longer used |
-| `assets/` | README screenshots; not used by the app |
+| `utils/` | `calorieTarget` (daily calorie formula) |
+| `assets/` | `brand/` (app icon, splash) and `screens/` (README images) |
 | `server/` | Recipe and AI server (section 9); has its own `package.json` and is excluded from the root `tsconfig.json` |
 
 ## 4. Data flow
@@ -88,10 +90,11 @@ AI errors appear in `ErrorMessage` on the home screen. The server's own Turkish 
 |---|---|---|
 | `store/favoritesStore.ts` | `favorites` (IDs of database recipes), `savedAiRecipes` (full AI recipes) | Yes, AsyncStorage key `favorites-storage` |
 | `store/calorieStore.ts` | Analysis result, loading and error state | No |
-| `store/filterStore.ts` | Selected filter labels | No |
+| `store/filterStore.ts` | Selected filter IDs | No |
+| `store/settingsStore.ts` | Language, servings, food preferences, goal, body details, `onboarded` | Yes, AsyncStorage key `settings-storage` |
 
 ### AI (`services/aiService.ts`)
-- **Recipe suggestions:** `RecipeSearchBox` → `suggestRecipes(text, filters)` → `POST /ai/suggest`. Filter labels are sent as they are; they are not used in database queries.
+- **Recipe suggestions:** `RecipeSearchBox` → `suggestRecipes(text, filters)` → `POST /ai/suggest`. Filters are sent as their Turkish labels, with the food preferences and servings from `settingsStore`; neither is used in database queries. Keep the allergy warning under the suggestions.
 - **Calories:** `CameraCapture` → `cameraService` (JPEG, longest side 1024 px, base64) → `calorieStore.analyzeImage` → `analyzeFood` → `POST /ai/analyze`.
 - The app waits up to 60 seconds. Suggestion IDs have the form `ai_<timestamp>_<index>` and do not collide between searches.
 
@@ -124,7 +127,8 @@ Existing code has some exceptions. These rules apply to new and changed code; do
 
 ### General
 - Make the smallest change that works. Don't change behavior or design unless asked.
-- Interface text and errors shown to the user are in Turkish.
+- Interface text and errors live in `constants/strings.ts`, in Turkish and English. Use `useStrings()` in components and `getStrings()` elsewhere.
+- The app is Turkish only for now, even if a phone has `en` saved. `LANGUAGE_SELECTION_ENABLED` in `constants/strings.ts` turns English and the language option back on; keep adding both languages.
 - `npx tsc --noEmit` must pass when you finish.
 ### TypeScript and React
 - Each component has its own file, with a `Props` interface and `StyleSheet.create` at the end of the file.
@@ -143,7 +147,7 @@ Existing code has some exceptions. These rules apply to new and changed code; do
 - `Recipe` represents server, bundled, and AI recipes. When adding a field, update all sources together.
 - Catch service errors and show them on screen. Never write keys in code.
 ### Accessibility
-- Every touchable element has a Turkish `accessibilityLabel` and an `accessibilityRole`.
+- Every touchable element has a translated `accessibilityLabel` and an `accessibilityRole`.
 - Report selected or active state with `accessibilityState`. Use `accessibilityViewIsModal` on modals.
 
 ## 7. Architecture and design decisions to keep
@@ -155,20 +159,25 @@ Existing code has some exceptions. These rules apply to new and changed code; do
 - `RecipeSearchBox` also opens `RecipeDetailOverlay` for AI suggestions. Don't write a second detail component.
 - The detail view renders nothing when `recipe` is `null`; keep that guard.
 - The list is a `FlatList`. Only the first 20 rows are staggered, and only once; rows that scroll back into view must not animate again.
-- `RecipeImage` keeps the recipe's color behind the photo, for loading, errors, and AI recipes.
 - An open overlay updates when its list changes. Don't remove the syncing `useEffect` in `recipes.tsx`.
 
 ### Other decisions
+- `app/_layout.tsx` waits for the saved settings, then opens `welcome` or the tabs with `Stack.Protected`. Add new root screens inside the `onboarded` group.
+- The calorie goal (`utils/calorieTarget.ts`) uses Mifflin-St Jeor: 15% below need to lose, 10% above to gain. Keep the limits: no goal under 18, no deficit when underweight (BMI < 18.5), and a minimum of 1200/1500 kcal.
+- Body details stay on the phone and are not sent to the server or Gemini. Update the privacy text (`privacy` in `strings.ts`) when the data flow changes. The app does not track meals; users subtract calories themselves.
 - The tab order is fixed: Tarifler, Ana Sayfa, Ayarlar.
 - The tab bar uses the types from `expo-router/js-tabs` and the `emitter` / `navigateToTab` props. Don't add `@react-navigation/*`.
 - Android uses a semi-transparent background instead of blur (`GlassContainer`), for performance.
 - AI recipes are stored as full objects because they don't exist in the database.
 - The filter color changes with `withTiming`. `withSpring` overshoots and makes the color flash.
-- The close and heart buttons in the detail header are stacked vertically; side by side, they cut off the "Yağ" (fat) value. Macros are rounded there for the same reason.
+- The recipe detail is full screen: photo on top with the close and heart buttons over it, macros in their own green strip.
+- `RecipeImage` shows an icon on a beige background for AI recipes and photos that can't be loaded. `servings` is optional and hidden when missing.
+- Recipes with a `mealdb-` ID show a TheMealDB source line in the detail view. Attribution is required; don't remove it.
+- Error colors stay red and are not part of the green palette.
 - There is no "Makrolar" (Macros) heading above the macro cards. The name of the analyzed food is shown in full, never truncated.
 - The camera or gallery opens 350 ms after the bottom sheet starts closing, so the Modal can finish closing.
 - `database.ts` uses `expo-file-system/legacy` for `documentDirectory` and always passes that folder to `expo-sqlite`; in Expo Go the default folder is different and an empty database would open.
-- Visual language: warm cream background, serif headings (Playfair Display), DM Sans body text, glass-effect cards.
+- Visual language: dark green (`#12352B`) and plate beige (`#E8DDC7`) on a cream background, serif headings (Playfair Display), DM Sans body text, photo cards. No emoji in the interface.
 
 ### Animation constants
 Don't change these without an explicit request.
@@ -192,17 +201,15 @@ Don't change these without an explicit request.
 
 ## 8. Known issues (in priority order)
 
-Priority: 1–2 high, 3 medium, 4–9 low.
+Priority: 1 high, 2 medium, 3–7 low.
 
-1. **TheMealDB is not credited in the app yet.** Check whether the permission requires it, and add the credit before release.
-2. **Swiping down doesn't close the overlays on Android** (seen on an emulator); the X button works. `PanGestureHandler` is deprecated, and there is no `GestureHandlerRootView` inside the Modals. → `components/recipes/ExpandedOverlay.tsx`, `components/recipes/RecipeDetailOverlay.tsx`
-3. **SDK 58 has only been tested in Expo Go.** Still open: the Android release build (R8 is on by default) and an iOS build.
-4. **New photos can take 3–7 seconds after very fast scrolling.** The Bucket needs about 1 second per photo the first time; smaller list images would help.
-5. **Large widgets show placeholder text:** "Tarif listesi yakında burada...". → `components/recipes/WidgetCard.tsx`
-6. **Tab buttons have no accessibility label.** → `components/navigation/CustomBottomTab.tsx`
-7. **Three recipes have a single step** (`mealdb-53076`, `mealdb-53236`, `mealdb-53371`), and Şakşuka, Cacık, and Karidesli Tom Yum Çorbası each appear twice.
-8. **Unused code:** `types/common.ts`, `clearFilters`, `setAnalyzing` and `setResult` in the calorie store, the `initialLayout` prop of `ExpandedOverlay`, the `better-sqlite3` package, and the repository's search, tag, category, single-recipe, all-recipes, and exclusion queries.
-9. **Outdated comment:** the import comment in `ExpandedOverlay.tsx` mentions a fragment.
+1. **Swiping down doesn't close the overlays on Android** (seen on an emulator); the X button works. `PanGestureHandler` is deprecated, and there is no `GestureHandlerRootView` inside the Modals. → `components/recipes/ExpandedOverlay.tsx`, `components/recipes/RecipeDetailOverlay.tsx`
+2. **SDK 58 has only been tested in Expo Go.** Still open: the Android release build (R8 is on by default) and an iOS build. The green design, settings, and welcome screens work on a real iPhone and on an Android emulator, but have not been tested on a real Android phone.
+3. **New photos can take 3–7 seconds after very fast scrolling.** The Bucket needs about 1 second per photo the first time; smaller list images would help.
+4. **Three recipes have a single step** (`mealdb-53076`, `mealdb-53236`, `mealdb-53371`), and Şakşuka, Cacık, and Karidesli Tom Yum Çorbası each appear twice.
+5. **Unused code:** `types/common.ts`, `clearFilters`, `setAnalyzing` and `setResult` in the calorie store, the `initialLayout` prop of `ExpandedOverlay`, the `better-sqlite3` package, and the repository's search, tag, category, single-recipe, all-recipes, and exclusion queries.
+6. **Outdated comment:** the import comment in `ExpandedOverlay.tsx` mentions a fragment.
+7. **The large widget shows one recipe but opens the whole list.** → `components/recipes/WidgetCard.tsx`
 
 ## 9. Backend
 
@@ -220,7 +227,7 @@ Priority: 1–2 high, 3 medium, 4–9 low.
 - `imageUrl` is `null` until `upload-images` has sent that recipe's JPEG to the Bucket. Don't use TheMealDB's own image links.
 ### Gemini
 - `POST /ai/suggest` (`{ text, filters }` → `LLMResponse`) and `POST /ai/analyze` (`{ image }`, base64 → `{ name, calories, protein, carbs, fat }`). The key lives only on the server (`GEMINI_API_KEY`).
-- `/ai/suggest` also accepts an optional `preferences` object (`preferences.ts`): `servings` 1–12, `diet`, `avoid`, `hideAlcohol`, `lowCalorie`, and `disliked` (up to 20 texts of 40 characters). Unknown fields and options return 400, so a choice is never ignored silently. Only fixed texts go into the instruction; `disliked` is sent as data. The app doesn't send it yet.
+- `/ai/suggest` also accepts an optional `preferences` object (`preferences.ts`): `servings` 1–12, `diet`, `avoid`, `hideAlcohol`, `lowCalorie`, and `disliked` (up to 20 texts of 40 characters). Unknown fields and options return 400, so a choice is never ignored silently. Only fixed texts go into the instruction; `disliked` is sent as data.
 - `gemini.ts` uses the Interactions API with `store: false`. Never log or store the user's text, photo, or IP; IPs are hashed with `IP_HASH_SECRET`. If either variable is missing, only the AI endpoints are off.
 - Limits (`limits.ts`, table `ai_usage`), adjustable through Railway variables: 20 requests per hour per IP, 200 per day in total (Turkish time), 10 MB per request. Tested live: forged `X-Real-IP` and `X-Forwarded-For` headers don't get around the IP limit.
 - Use `gemini-3.5-flash-lite`; `gemini-2.5-flash` is retired. The free plan is used for now. **Switch to the paid plan before release:** on the free plan, Google uses submitted content, including photos, to improve its products and people may review it, and the terms don't allow offering the app in the EEA, the UK, or Switzerland.
@@ -232,9 +239,9 @@ Priority: 1–2 high, 3 medium, 4–9 low.
 
 ## 10. Next steps
 
-1. Credit TheMealDB if needed (issue 1), and switch Gemini to the paid plan before release (section 9).
-2. Fix issue 2, and test release builds on iOS and Android devices.
-3. Build the real Settings screen: profile, language, notifications.
+1. Switch Gemini to the paid plan before release (section 9), then remove the free plan section from the privacy text in both languages.
+2. Fix issue 1, and test release builds on iOS and Android devices.
+3. Extend Settings: feedback address (`constants/links.ts`), food log (optional), reminders, dark theme.
 4. **Decision pending:** a separate `userdata.db` for user interactions (`user_signals` and `recipe_interactions` tables). It is not settled whether this will be built.
 5. A signal-based recommendation engine for "Sana Özel"; depends on item 4.
 6. UX candidate: users can mistake the widget card for the recipe list; a short recipe preview could be added to the card.

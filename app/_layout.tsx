@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
 import {
   useFonts,
   PlayfairDisplay_700Bold,
@@ -15,11 +16,16 @@ import { Ionicons, AntDesign } from '@expo/vector-icons';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { StyleSheet } from 'react-native';
+import { useSettingsReady, useSettingsStore } from '../store/settingsStore';
 
 SplashScreen.preventAutoHideAsync();
+// Dark icons on the cream background. Calling it here also loads the native module early;
+// otherwise the first recipe detail opens before its icons turn white.
+StatusBar.setStyle('dark');
 
 /**
  * Kök layout — font yükleme, splash ekran yönetimi ve provider sarmalayıcıları.
+ * İlk açılışta yalnızca `welcome` açılır; tamamlanınca sekmelere geçilir.
  * GestureHandlerRootView: gesture-handler için zorunlu.
  * SafeAreaProvider: safe area hook'ları için zorunlu.
  */
@@ -34,13 +40,17 @@ export default function RootLayout() {
     DMSans_700Bold,
   });
 
+  const settingsReady = useSettingsReady((state) => state.ready);
+  const onboarded = useSettingsStore((state) => state.onboarded);
+  const ready = (fontsLoaded || !!fontError) && settingsReady;
+
   useEffect(() => {
-    if (fontsLoaded || fontError) {
+    if (ready) {
       SplashScreen.hideAsync();
     }
-  }, [fontsLoaded, fontError]);
+  }, [ready]);
 
-  if (!fontsLoaded && !fontError) {
+  if (!ready) {
     return null;
   }
 
@@ -48,7 +58,16 @@ export default function RootLayout() {
     <GestureHandlerRootView style={styles.root}>
       <SafeAreaProvider>
         <Stack screenOptions={{ headerShown: false }}>
-          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          <Stack.Protected guard={!onboarded}>
+            <Stack.Screen name="welcome" />
+          </Stack.Protected>
+          <Stack.Protected guard={onboarded}>
+            <Stack.Screen name="(tabs)" />
+            <Stack.Screen name="preferences" />
+            <Stack.Screen name="calorie-goal" />
+            <Stack.Screen name="privacy" />
+            <Stack.Screen name="about" />
+          </Stack.Protected>
         </Stack>
       </SafeAreaProvider>
     </GestureHandlerRootView>

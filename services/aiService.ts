@@ -1,10 +1,11 @@
 import { CalorieResult } from '../types/calorie';
 import { LLMResponse } from '../types/recipe';
 import { colors } from '../constants/colors';
+import { strings } from '../constants/strings';
+import { getStrings } from '../hooks/useStrings';
+import { useSettingsStore } from '../store/settingsStore';
+import { FilterId } from '../types/settings';
 import { ApiError, apiPost } from './apiClient';
-
-const OFFLINE = 'Yapay zekâ için internet bağlantısı gerekiyor. Bağlantını kontrol edip tekrar dene.';
-const UNAVAILABLE = 'Yapay zekâya şu anda ulaşılamıyor. Lütfen biraz sonra tekrar dene.';
 
 interface FoodAnalysis {
   name: string;
@@ -21,48 +22,58 @@ async function askAi<T>(path: string, body: object): Promise<T> {
   } catch (err) {
     if (!(err instanceof ApiError)) throw err;
     console.warn(`[ai] ${path}: ${err.message}`);
-    throw new Error(err.userMessage ?? (err.problem === 'offline' ? OFFLINE : UNAVAILABLE));
+    const { offline, unavailable } = getStrings().ai;
+    throw new Error(err.userMessage ?? (err.problem === 'offline' ? offline : unavailable));
   }
 }
 
-export async function suggestRecipes(userInput: string, filters: string[]): Promise<LLMResponse> {
-  const answer = await askAi<LLMResponse>('/ai/suggest', { text: userInput, filters });
-  if (!Array.isArray(answer?.recipes)) throw new Error(UNAVAILABLE);
+/** Asks for recipes that fit the text, the filters, and the saved food preferences. */
+export async function suggestRecipes(userInput: string, filters: FilterId[]): Promise<LLMResponse> {
+  // Only these fields: the body details in the same store must stay on the phone.
+  const { servings, diet, avoid, disliked, hideAlcohol, lowCalorie } = useSettingsStore.getState();
+  const answer = await askAi<LLMResponse>('/ai/suggest', {
+    text: userInput,
+    // The server expects Turkish labels, whatever the language of the interface is.
+    filters: filters.map((id) => strings.tr.filters[id]),
+    preferences: { servings, diet, avoid, disliked, hideAlcohol, lowCalorie },
+  });
+  if (!Array.isArray(answer?.recipes)) throw new Error(getStrings().ai.unavailable);
   return answer;
 }
 
 export async function analyzeFood(base64Image: string): Promise<CalorieResult> {
   const answer = await askAi<FoodAnalysis>('/ai/analyze', { image: base64Image });
-  if (typeof answer?.calories !== 'number') throw new Error(UNAVAILABLE);
+  if (typeof answer?.calories !== 'number') throw new Error(getStrings().ai.unavailable);
   const { name, calories, protein, carbs, fat } = answer;
+  const { nutrients } = getStrings();
 
   return {
     foodName: name,
     totalCalories: calories,
     breakdown: [
       {
-        name: 'Karbonhidrat',
+        name: nutrients.carbs,
         calories: Math.round(carbs * 4),
         grams: carbs,
         color: colors.nutrientCarbs,
       },
       {
-        name: 'Protein',
+        name: nutrients.protein,
         calories: Math.round(protein * 4),
         grams: protein,
         color: colors.nutrientProtein,
       },
       {
-        name: 'Yağ',
+        name: nutrients.fat,
         calories: Math.round(fat * 9),
         grams: fat,
         color: colors.nutrientFats,
       },
     ],
     nutrients: [
-      { label: 'Protein', value: protein, unit: 'g', icon: 'food-drumstick', color: colors.nutrientProtein },
-      { label: 'Carbs', value: carbs, unit: 'g', icon: 'barley', color: colors.nutrientCarbs },
-      { label: 'Fats', value: fat, unit: 'g', icon: 'oil', color: colors.nutrientFats },
+      { label: nutrients.protein, value: protein, unit: 'g', icon: 'food-drumstick', color: colors.nutrientProtein },
+      { label: nutrients.carbsShort, value: carbs, unit: 'g', icon: 'barley', color: colors.nutrientCarbs },
+      { label: nutrients.fat, value: fat, unit: 'g', icon: 'oil', color: colors.nutrientFats },
     ],
   };
 }

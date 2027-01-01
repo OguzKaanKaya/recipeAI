@@ -7,6 +7,7 @@ import Animated, {
   withDelay,
 } from 'react-native-reanimated';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { useStrings } from '../../hooks/useStrings';
 import { NutrientItem } from '../../types/calorie';
 import { colors } from '../../constants/colors';
 import { typography } from '../../constants/typography';
@@ -83,13 +84,14 @@ interface Props {
  * "Makrolar" başlığı yoktur — spec gereği kaldırıldı.
  */
 const NutrientCard = React.memo(({ nutrients }: Props) => {
+  const s = useStrings();
   return (
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
       contentContainerStyle={styles.scrollContent}
       accessibilityRole="list"
-      accessibilityLabel="Besin değerleri"
+      accessibilityLabel={s.analysis.nutrients}
     >
       {nutrients.map((item, index) => (
         <SingleNutrientCard key={item.label} item={item} index={index} />

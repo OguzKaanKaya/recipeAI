@@ -6,6 +6,7 @@ import Animated, {
   withTiming,
   Easing,
 } from 'react-native-reanimated';
+import { useStrings } from '../../hooks/useStrings';
 import { colors } from '../../constants/colors';
 import { typography } from '../../constants/typography';
 import { spacing } from '../../constants/spacing';
@@ -19,6 +20,7 @@ interface Props {
  * countUp animasyonu setState ile sağlanır (Fabric uyumlu).
  */
 const TotalCaloriesHeader = React.memo(({ totalCalories }: Props) => {
+  const s = useStrings();
   const opacity = useSharedValue(0);
   const translateY = useSharedValue(-20);
   const [displayCount, setDisplayCount] = useState(0);
@@ -61,14 +63,14 @@ const TotalCaloriesHeader = React.memo(({ totalCalories }: Props) => {
       <Text
         style={styles.label}
         accessibilityRole="text"
-        accessibilityLabel="Toplam Kalori"
+        accessibilityLabel={s.analysis.total}
       >
-        Toplam Kalori
+        {s.analysis.total}
       </Text>
 
       <Text
         style={styles.number}
-        accessibilityLabel={`${totalCalories} kalori`}
+        accessibilityLabel={s.common.calories(totalCalories)}
         accessibilityRole="text"
       >
         {displayCount}

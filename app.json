@@ -15,7 +15,8 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#F5F0E8"
+        "foregroundImage": "./assets/brand/adaptive-icon.png",
+        "backgroundColor": "#12352B"
       },
       "package": "com.recipeai.app"
     },
@@ -25,9 +26,21 @@
       "expo-sqlite",
       "expo-asset",
       "expo-font",
-      "expo-splash-screen",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/brand/splash.png",
+          "imageWidth": 240,
+          "backgroundColor": "#12352B",
+          "android": {
+            "image": "./assets/brand/splash-android.png",
+            "imageWidth": 200
+          }
+        }
+      ],
       "expo-status-bar",
       "expo-image"
-    ]
+    ],
+    "icon": "./assets/brand/icon.png"
   }
 }

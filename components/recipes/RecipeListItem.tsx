@@ -4,6 +4,7 @@ import { colors } from '../../constants/colors';
 import { spacing, radius } from '../../constants/spacing';
 import { typography } from '../../constants/typography';
 import { Recipe } from '../../types/recipe';
+import { useStrings } from '../../hooks/useStrings';
 import FavoriteButton from './FavoriteButton';
 import RecipeImage from './RecipeImage';
 
@@ -13,14 +14,15 @@ interface Props {
 }
 
 const RecipeListItem = React.memo(({ recipe, onPress }: Props) => {
+  const s = useStrings();
+
   return (
     <Pressable
       onPress={onPress}
       style={styles.container}
       accessibilityRole="button"
-      accessibilityLabel={`${recipe.name}, ${recipe.description}, ${recipe.calories} kalori`}
+      accessibilityLabel={`${recipe.name}, ${recipe.description}, ${s.common.calories(recipe.calories)}`}
     >
-      {/* Thumbnail */}
       <RecipeImage recipe={recipe} style={styles.thumbnail} />
 
       {/* Text Group */}

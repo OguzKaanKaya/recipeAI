@@ -7,6 +7,7 @@ import Animated, {
   withDelay,
   Easing,
 } from 'react-native-reanimated';
+import { useStrings } from '../../hooks/useStrings';
 import { CalorieBreakdown } from '../../types/calorie';
 import { colors } from '../../constants/colors';
 import { typography } from '../../constants/typography';
@@ -23,6 +24,7 @@ interface BreakdownRowProps {
  * Progress bar genişliği stagger delay ile Reanimated withTiming ile animate edilir.
  */
 const BreakdownRow = React.memo(({ item, maxCalories, index }: BreakdownRowProps) => {
+  const s = useStrings();
   const progressWidth = useSharedValue(0);
   const rowOpacity = useSharedValue(0);
   const rowTranslateX = useSharedValue(-16);
@@ -70,7 +72,7 @@ const BreakdownRow = React.memo(({ item, maxCalories, index }: BreakdownRowProps
     <Animated.View
       style={[styles.row, rowStyle]}
       accessibilityRole="text"
-      accessibilityLabel={`${item.name}: ${item.calories} kalori, ${item.grams} gram`}
+      accessibilityLabel={`${item.name}: ${s.common.calories(item.calories)}, ${s.analysis.grams(item.grams)}`}
     >
       {/* Renkli nokta */}
       <View style={[styles.dot, { backgroundColor: item.color }]} />
@@ -103,13 +105,14 @@ interface Props {
  * Kalori dağılım listesi — her besin öğesi için animasyonlu progress bar satırı.
  */
 const CalorieBreakdownList = React.memo(({ breakdown }: Props) => {
+  const s = useStrings();
   const maxCalories = Math.max(...breakdown.map((b) => b.calories), 1);
 
   return (
     <View
       style={styles.container}
       accessibilityRole="list"
-      accessibilityLabel="Besin dağılımı"
+      accessibilityLabel={s.analysis.breakdown}
     >
       {breakdown.map((item, index) => (
         <BreakdownRow

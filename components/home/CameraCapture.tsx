@@ -20,6 +20,7 @@ import { colors } from '../../constants/colors';
 import { spacing, radius } from '../../constants/spacing';
 import { typography } from '../../constants/typography';
 import { shadows } from '../../constants/shadows';
+import { useStrings } from '../../hooks/useStrings';
 import AnimatedPressable from '../shared/AnimatedPressable';
 import ErrorMessage from './ErrorMessage';
 import { cameraService } from '../../services/cameraService';
@@ -28,6 +29,7 @@ import { useCalorieStore } from '../../store/calorieStore';
 const SPRING = { mass: 0.6, damping: 18, stiffness: 200 };
 
 const CameraCapture = React.memo(() => {
+  const s = useStrings();
   const analyzeImage = useCalorieStore((state) => state.analyzeImage);
   const error = useCalorieStore((state) => state.error);
   const [sheetVisible, setSheetVisible] = useState(false);
@@ -61,18 +63,18 @@ const CameraCapture = React.memo(() => {
       try {
         const hasPermission = await cameraService.requestPermission();
         if (!hasPermission) {
-          Alert.alert('İzin Gerekli', 'Kamera izni verilmedi. Lütfen ayarlardan izin verin.');
+          Alert.alert(s.camera.permissionTitle, s.camera.permissionText);
           return;
         }
         const base64 = await cameraService.captureFood();
         await analyzeImage(base64);
       } catch (err: any) {
         if (!err.message?.includes('iptal')) {
-          Alert.alert('Hata', err.message || 'Bir hata oluştu.');
+          Alert.alert(s.common.error, err.message || s.common.genericError);
         }
       }
     }, 350);
-  }, [closeSheet, analyzeImage]);
+  }, [closeSheet, analyzeImage, s]);
 
   const handleGallery = useCallback(() => {
     closeSheet();
@@ -82,11 +84,11 @@ const CameraCapture = React.memo(() => {
         await analyzeImage(base64);
       } catch (err: any) {
         if (!err.message?.includes('iptal')) {
-          Alert.alert('Hata', err.message || 'Bir hata oluştu.');
+          Alert.alert(s.common.error, err.message || s.common.genericError);
         }
       }
     }, 350);
-  }, [closeSheet, analyzeImage]);
+  }, [closeSheet, analyzeImage, s]);
 
   const backdropStyle = useAnimatedStyle(() => ({ opacity: backdropOpacity.value }));
   const sheetStyle = useAnimatedStyle(() => ({
@@ -96,16 +98,18 @@ const CameraCapture = React.memo(() => {
   return (
     <>
       <View style={styles.container}>
-        <AnimatedPressable
-          onPress={openSheet}
-          style={styles.cameraButton}
-          scaleValue={0.9}
-          accessibilityLabel="Yemeği fotoğrafla"
-          accessibilityHint="Fotoğraf çekme veya galeriden seçme seçeneklerini gösterir"
-        >
-          <MaterialCommunityIcons name="camera" size={32} color="#FFFFFF" />
-        </AnimatedPressable>
-        <Text style={styles.cameraText}>Yemeğini fotoğrafla, kalorisini öğren</Text>
+        <View style={styles.cameraRing}>
+          <AnimatedPressable
+            onPress={openSheet}
+            style={styles.cameraButton}
+            scaleValue={0.9}
+            accessibilityLabel={s.camera.button}
+            accessibilityHint={s.camera.hint}
+          >
+            <MaterialCommunityIcons name="camera" size={32} color={colors.plate} />
+          </AnimatedPressable>
+        </View>
+        <Text style={styles.cameraText}>{s.camera.caption}</Text>
         {error && <ErrorMessage message={error} />}
       </View>
 
@@ -128,12 +132,12 @@ const CameraCapture = React.memo(() => {
               onPress={handleCapture}
               style={styles.option}
               accessibilityRole="button"
-              accessibilityLabel="Fotoğraf çek"
+              accessibilityLabel={s.camera.take}
             >
               <View style={styles.optionIcon}>
                 <MaterialCommunityIcons name="camera-outline" size={22} color={colors.accent} />
               </View>
-              <Text style={styles.optionLabel}>Fotoğraf çek</Text>
+              <Text style={styles.optionLabel}>{s.camera.take}</Text>
               <MaterialCommunityIcons name="chevron-right" size={18} color={colors.textMuted} />
             </AnimatedPressable>
 
@@ -143,12 +147,12 @@ const CameraCapture = React.memo(() => {
               onPress={handleGallery}
               style={styles.option}
               accessibilityRole="button"
-              accessibilityLabel="Galeriden yükle"
+              accessibilityLabel={s.camera.gallery}
             >
               <View style={styles.optionIcon}>
                 <MaterialCommunityIcons name="image-outline" size={22} color={colors.accent} />
               </View>
-              <Text style={styles.optionLabel}>Galeriden yükle</Text>
+              <Text style={styles.optionLabel}>{s.camera.gallery}</Text>
               <MaterialCommunityIcons name="chevron-right" size={18} color={colors.textMuted} />
             </AnimatedPressable>
           </Animated.View>
@@ -166,6 +170,14 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: spacing.xxl,
   },
+  // Logodaki tabak kenarını çağrıştıran ince halka
+  cameraRing: {
+    padding: 5,
+    borderRadius: radius.pill,
+    borderWidth: 1.5,
+    borderColor: colors.accent,
+    marginBottom: spacing.md,
+  },
   cameraButton: {
     width: 80,
     height: 80,
@@ -173,9 +185,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.accent,
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: spacing.md,
-    ...shadows.medium,
-    shadowColor: colors.accent,
   },
   cameraText: {
     fontFamily: typography.bodyFontMedium,
@@ -184,14 +193,14 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   backdrop: {
-    backgroundColor: 'rgba(0,0,0,0.35)',
+    backgroundColor: colors.backdrop,
   },
   sheetWrapper: {
     flex: 1,
     justifyContent: 'flex-end',
   },
   sheet: {
-    backgroundColor: 'rgba(250,247,242,0.98)',
+    backgroundColor: colors.sheetBg,
     borderTopLeftRadius: radius.xl,
     borderTopRightRadius: radius.xl,
     borderWidth: 1,

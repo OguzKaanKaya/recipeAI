@@ -11,6 +11,7 @@ import * as Haptics from 'expo-haptics';
 import { colors } from '../../constants/colors';
 import { spacing } from '../../constants/spacing';
 import { Recipe } from '../../types/recipe';
+import { useStrings } from '../../hooks/useStrings';
 import { useFavorites } from '../../hooks/useFavorites';
 import AnimatedPressable from '../shared/AnimatedPressable';
 
@@ -20,6 +21,7 @@ interface Props {
 }
 
 const FavoriteButton = React.memo(({ recipe, size = 20 }: Props) => {
+  const s = useStrings();
   const { isSaved, toggleRecipe } = useFavorites();
   const active = isSaved(recipe.id);
 
@@ -58,7 +60,7 @@ const FavoriteButton = React.memo(({ recipe, size = 20 }: Props) => {
       onPress={handlePress}
       style={[styles.container, scaleStyle]}
       accessibilityRole="button"
-      accessibilityLabel={active ? 'Favorilerden çıkar' : 'Favorilere ekle'}
+      accessibilityLabel={active ? s.common.removeFavorite : s.common.addFavorite}
       accessibilityState={{ selected: active }}
     >
       {/* Boş kalp (gri) */}
@@ -66,7 +68,7 @@ const FavoriteButton = React.memo(({ recipe, size = 20 }: Props) => {
         <Ionicons name="heart-outline" size={size} color={colors.favoriteInactive} />
       </Animated.View>
 
-      {/* Dolu kalp (kırmızı) */}
+      {/* Dolu kalp */}
       <Animated.View style={[StyleSheet.absoluteFill, styles.iconCenter, filledStyle]}>
         <Ionicons name="heart" size={size} color={colors.favoriteActive} />
       </Animated.View>

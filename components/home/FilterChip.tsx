@@ -6,22 +6,26 @@ import Animated, {
   withTiming,
   interpolateColor,
 } from 'react-native-reanimated';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { colors } from '../../constants/colors';
 import { spacing, radius } from '../../constants/spacing';
 import { typography } from '../../constants/typography';
+import { FilterId } from '../../types/settings';
 import AnimatedPressable from '../shared/AnimatedPressable';
 
 interface Props {
+  id: FilterId;
   label: string;
+  icon: keyof typeof MaterialCommunityIcons.glyphMap;
   selected: boolean;
-  onPress: (label: string) => void;
+  onPress: (id: FilterId) => void;
 }
 
 /**
  * Pill/chip stilinde filtre butonu.
  * Seçildiğinde renk ve ölçek animasyonu gerçekleştirir.
  */
-const FilterChip = React.memo(({ label, selected, onPress }: Props) => {
+const FilterChip = React.memo(({ id, label, icon, selected, onPress }: Props) => {
   const progress = useSharedValue(selected ? 1 : 0);
 
   useEffect(() => {
@@ -29,8 +33,8 @@ const FilterChip = React.memo(({ label, selected, onPress }: Props) => {
   }, [selected, progress]);
 
   const handlePress = useCallback(() => {
-    onPress(label);
-  }, [label, onPress]);
+    onPress(id);
+  }, [id, onPress]);
 
   const animatedStyle = useAnimatedStyle(() => {
     const backgroundColor = interpolateColor(
@@ -48,7 +52,7 @@ const FilterChip = React.memo(({ label, selected, onPress }: Props) => {
     const color = interpolateColor(
       progress.value,
       [0, 1],
-      [colors.textSecondary, '#FFFFFF']
+      [colors.textSecondary, colors.onAccent]
     );
 
     return {
@@ -64,6 +68,11 @@ const FilterChip = React.memo(({ label, selected, onPress }: Props) => {
       accessibilityLabel={label}
       accessibilityState={{ selected }}
     >
+      <MaterialCommunityIcons
+        name={icon}
+        size={16}
+        color={selected ? colors.onAccent : colors.accent}
+      />
       <Animated.Text style={[styles.text, animatedTextStyle]}>
         {label}
       </Animated.Text>
@@ -75,6 +84,8 @@ FilterChip.displayName = 'FilterChip';
 
 const styles = StyleSheet.create({
   container: {
+    flexDirection: 'row',
+    gap: 6,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.sm,
     borderRadius: radius.pill,

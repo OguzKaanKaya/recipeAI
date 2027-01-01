@@ -1,5 +1,6 @@
 import * as ImagePicker from 'expo-image-picker';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
+import { getStrings } from '../hooks/useStrings';
 
 /** Longest side of the photo that is sent: enough to recognize food, and quick to upload. */
 const MAX_SIDE = 1024;
@@ -28,7 +29,7 @@ async function toSmallJpeg(result: ImagePicker.ImagePickerResult): Promise<strin
     return base64;
   } catch (err) {
     console.error('[camera] The photo could not be prepared:', err);
-    throw new Error('Fotoğraf işlenemedi. Lütfen tekrar deneyin.');
+    throw new Error(getStrings().camera.processError);
   }
 }
 
@@ -48,7 +49,7 @@ export const cameraService = {
   pickFromGallery: async (): Promise<string> => {
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (status !== 'granted') {
-      throw new Error('Galeri erişim izni verilmedi. Lütfen ayarlardan izin verin.');
+      throw new Error(getStrings().camera.galleryPermission);
     }
     const result = await ImagePicker.launchImageLibraryAsync(PICKER_OPTIONS);
     return toSmallJpeg(result);

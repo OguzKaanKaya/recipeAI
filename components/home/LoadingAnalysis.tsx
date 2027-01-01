@@ -10,6 +10,7 @@ import Animated, {
 import { colors } from '../../constants/colors';
 import { spacing } from '../../constants/spacing';
 import { typography } from '../../constants/typography';
+import { useStrings } from '../../hooks/useStrings';
 import GlassContainer from '../shared/GlassContainer';
 
 interface Props {
@@ -21,6 +22,7 @@ interface Props {
  * Merkezi bir pulse animasyonu ve bilgilendirme metinleri içerir.
  */
 const LoadingAnalysis = React.memo(({ visible }: Props) => {
+  const s = useStrings();
   const opacity = useSharedValue(1);
   const scale = useSharedValue(1);
 
@@ -63,8 +65,8 @@ const LoadingAnalysis = React.memo(({ visible }: Props) => {
               <View style={styles.innerCircle} />
             </Animated.View>
 
-            <Text style={styles.title}>Yemeğin analiz ediliyor...</Text>
-            <Text style={styles.subtitle}>Bu birkaç saniye sürebilir</Text>
+            <Text style={styles.title}>{s.analysis.loading}</Text>
+            <Text style={styles.subtitle}>{s.analysis.loadingHint}</Text>
           </View>
         </GlassContainer>
       </View>
@@ -79,7 +81,7 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: 'rgba(0,0,0,0.1)',
+    backgroundColor: colors.backdrop,
   },
   glass: {
     width: '85%',
