@@ -220,6 +220,7 @@ Priority: 1–2 high, 3 medium, 4–9 low.
 - `imageUrl` is `null` until `upload-images` has sent that recipe's JPEG to the Bucket. Don't use TheMealDB's own image links.
 ### Gemini
 - `POST /ai/suggest` (`{ text, filters }` → `LLMResponse`) and `POST /ai/analyze` (`{ image }`, base64 → `{ name, calories, protein, carbs, fat }`). The key lives only on the server (`GEMINI_API_KEY`).
+- `/ai/suggest` also accepts an optional `preferences` object (`preferences.ts`): `servings` 1–12, `diet`, `avoid`, `hideAlcohol`, `lowCalorie`, and `disliked` (up to 20 texts of 40 characters). Unknown fields and options return 400, so a choice is never ignored silently. Only fixed texts go into the instruction; `disliked` is sent as data. The app doesn't send it yet.
 - `gemini.ts` uses the Interactions API with `store: false`. Never log or store the user's text, photo, or IP; IPs are hashed with `IP_HASH_SECRET`. If either variable is missing, only the AI endpoints are off.
 - Limits (`limits.ts`, table `ai_usage`), adjustable through Railway variables: 20 requests per hour per IP, 200 per day in total (Turkish time), 10 MB per request. Tested live: forged `X-Real-IP` and `X-Forwarded-For` headers don't get around the IP limit.
 - Use `gemini-3.5-flash-lite`; `gemini-2.5-flash` is retired. The free plan is used for now. **Switch to the paid plan before release:** on the free plan, Google uses submitted content, including photos, to improve its products and people may review it, and the terms don't allow offering the app in the EEA, the UK, or Switzerland.
