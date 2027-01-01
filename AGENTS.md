@@ -54,7 +54,7 @@ Source: `package.json`
 | `data/` | The bundled `recipes.db` and the fallback `mockRecipes.ts` |
 | `recipesai_db/` | Source copy of the database, edited in DataGrip |
 | `utils/` | `delay`; only used by the mock services |
-| `assets/` | `brand/` (app icon, splash) and README screenshots |
+| `assets/` | `brand/` (app icon, splash) and `screens/` (README images) |
 | `server/` | Recipe API (section 9); has its own `package.json` and is excluded from the root `tsconfig.json` |
 
 ## 4. Data flow
