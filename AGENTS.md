@@ -11,7 +11,7 @@ A mobile app (iOS and Android) with a Turkish interface:
 - **Home (Ana Sayfa):** The user types ingredients or a request, picks filters, and gets 3 recipe suggestions from Gemini.
 - **Calorie analysis:** The user takes a photo or picks one from the gallery; Gemini returns a calorie and macro estimate.
 - **Settings (Ayarlar):** An empty placeholder for now ("Yakında...").
-- There are no user accounts, no backend, and no cloud sync.
+- There are no user accounts and no cloud sync. The app does not use the backend in `server/` yet (section 9).
 
 ## 2. Technology and versions
 
@@ -31,7 +31,7 @@ Source: `package.json`
 | Icons | @expo/vector-icons | ^15.0.3 |
 | Fonts | @expo-google-fonts/playfair-display, dm-sans | ^0.2.3 |
 
-- AI: Gemini `gemini-2.5-flash`, called with plain `fetch`. No SDK.
+- AI: Gemini `gemini-2.5-flash`, called with plain `fetch`. No SDK. Google now routes this model to `gemini-3.5-flash-lite`.
 - ESLint and automated tests are not set up.
 
 ## 3. Folder structure
@@ -55,6 +55,7 @@ Source: `package.json`
 | `recipesai_db/` | Source copy of the database, edited in DataGrip |
 | `utils/` | `delay`; only used by the mock services |
 | `assets/` | README screenshots; not used by the app |
+| `server/` | Recipe API (section 9); has its own `package.json` and is excluded from the root `tsconfig.json` |
 
 ## 4. Data flow
 
@@ -209,35 +210,37 @@ Priority: 1–4 high, 5–9 medium, 10–16 low.
 
 ## 9. Planned: Backend (Planlanan: Backend)
 
-**Status: decided, NOT built yet.** No `server/` folder, API, or Postgres database exists. Sections 1–8 describe the app as it is today.
+**Status: Phase 1 is approved. The Phase 2 code is in `server/`, but it is not deployed and the ~700-recipe database is not imported. Phases 3 and 4 are NOT built.** Sections 1–8 describe the app, which still uses local SQLite and calls Gemini directly.
 
 ### Structure
 - Railway (Hobby plan), in a `server/` folder in this repository. Images go in a Railway Bucket.
 - Node.js, TypeScript, Hono, Railway Postgres.
-- Check the current Railway documentation before starting implementation.
+- Check the current Railway documentation before each phase. `railway.json` is no longer supported; settings live in the dashboard.
+- In `server/`: `npm run dev` (in-memory database), `npm test`, `npm run typecheck`, `npm run migrate`, `npm run import -- <file.db> [--dry-run]`.
 ### Phase 1 — Plan
-- Review the `recipes.db` schema and every place where the app accesses data.
-- Write no code until the table schema, endpoint list, and migration plan are approved.
+- Done: the table schema (`server/migrations/`), endpoint list, and migration plan are approved.
 ### Phase 2 — API and database
-- `GET /recipes`: paginated, 20 per page, with search, category, and tag filters.
-- `GET /recipes/:id`, plus fetching several recipes by ID in one request (for favorites).
-- A script that imports the recipes from `recipes.db` into Postgres. Recipe IDs must not change.
-- Add an image URL field.
+- `GET /recipes`: 20 per page; `page`, `q`, `category`, `tag`, `maxPrepTime`, `sort=popular|quick`. `?ids=` fetches up to 100 recipes in order (for favorites).
+- `GET /recipes/:id`, `GET /recipes/random?limit=`, `GET /images/:key` (redirects to a signed Bucket link), `GET /health`.
+- The import updates by ID and never changes the source file. Recipe IDs must not change. `imageUrl` is `null` until there are images.
+- The ~700-recipe file goes in `data/full/` (not in git). Report on its contents and get approval before importing it.
 ### Phase 3 — Gemini
 - `POST /ai/suggest` and `POST /ai/analyze`. The key lives only on the server (`GEMINI_API_KEY`).
-- Per-IP rate limit, total daily limit, and photo size limit.
+- Limits, adjustable through Railway variables: 20 requests per hour per IP, 200 per day in total, 10 MB per request.
+- Use `gemini-3.5-flash-lite`; `gemini-2.5-flash` is retired. The free plan is used for now. **Switch to the paid plan before release:** on the free plan, Google uses submitted content, including photos, to improve its products.
 ### Phase 4 — App
 - Load recipes and send AI requests through the API (`EXPO_PUBLIC_API_URL`).
-- Page-by-page loading, with loading, error, and empty states.
+- Fix known issue 3 first. Load page by page, with loading, error, and empty states.
+- Offline: show the last loaded recipes, or the bundled 8-recipe `recipes.db` if there are none.
 - Remove `EXPO_PUBLIC_GEMINI_API_KEY`.
 ### Rules
 - Don't break favorites or animations. Favorites stay on the phone for now.
-- Never write secrets to the repository; add a `.env.example`.
+- Never write secrets to the repository; list variables in `server/.env.example`.
 - Stop at the end of each phase and write down how to test it and what to do in the Railway dashboard.
 
 ## 10. Next steps
 
-1. Build the backend in section 9, one phase at a time, starting with the Phase 1 plan. This covers known issues 1 and 2.
+1. Finish Phase 2 (deploy, import the ~700 recipes), then build Phases 3 and 4. This covers known issues 1 and 2.
 2. Fix the other high-priority issues (3 and 4), and test the SDK 58 version on iOS and Android devices.
 3. Build the real Settings screen: profile, language, notifications.
 4. **Decision pending:** a separate `userdata.db` for user interactions (`user_signals` and `recipe_interactions` tables). It is not settled whether this will be built.

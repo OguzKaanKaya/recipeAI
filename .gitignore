@@ -53,3 +53,6 @@ desktop.ini
 
 # Claude Code (local settings)
 .claude/settings.local.json
+
+# Full recipe database (imported into Postgres, not bundled)
+data/full/
