@@ -116,7 +116,7 @@ Requirements: Node.js 22.13+ (22.x), 24.3+ (24.x), or 26+; Expo Go with SDK 58 s
 ### Updating the database
 1. Run `npm run build:db -- ../data/full/recipeAI-tarifler/recipes-world.db` in the project root (needs Node 24 and `npm install` in `server/`). It validates the data, applies `server/src/corrections.ts`, and rewrites `data/recipes.db`.
 2. The `db` asset extension in `metro.config.js` is required for bundling the file.
-3. **Don't commit `data/recipes.db` without the user's approval:** it contains TheMealDB data and the repository is public. Git still has the old 8-recipe file.
+3. The 562-recipe file is in git: the project owner confirmed on 2027-01-02 that permission for the TheMealDB data is settled. Commit a new version only with the user's approval.
 
 ## 6. Coding rules
 
@@ -192,18 +192,17 @@ Don't change these without an explicit request.
 
 ## 8. Known issues (in priority order)
 
-Priority: 1–2 high, 3–4 medium, 5–10 low.
+Priority: 1–2 high, 3 medium, 4–9 low.
 
-1. **TheMealDB terms before release.** Publishing in an app store requires a paid membership, and the source must be credited in the app. Storing the data on our own server is not mentioned in their terms; ask them in writing.
-2. **The bundled database in git is still the old one** (8 test recipes), because of the rule in section 5. An app built from a fresh clone has those recipes offline; build the database first.
-3. **Swiping down doesn't close the overlays on Android** (seen on an emulator); the X button works. `PanGestureHandler` is deprecated, and there is no `GestureHandlerRootView` inside the Modals. → `components/recipes/ExpandedOverlay.tsx`, `components/recipes/RecipeDetailOverlay.tsx`
-4. **SDK 58 has only been tested in Expo Go.** Still open: the Android release build (R8 is on by default) and an iOS build.
-5. **New photos can take 3–7 seconds after very fast scrolling.** The Bucket needs about 1 second per photo the first time; smaller list images would help.
-6. **Large widgets show placeholder text:** "Tarif listesi yakında burada...". → `components/recipes/WidgetCard.tsx`
-7. **Tab buttons have no accessibility label.** → `components/navigation/CustomBottomTab.tsx`
-8. **Three recipes have a single step** (`mealdb-53076`, `mealdb-53236`, `mealdb-53371`), and Şakşuka, Cacık, and Karidesli Tom Yum Çorbası each appear twice.
-9. **Unused code:** `types/common.ts`, `clearFilters`, `setAnalyzing` and `setResult` in the calorie store, the `initialLayout` prop of `ExpandedOverlay`, the `better-sqlite3` package, and the repository's search, tag, category, single-recipe, all-recipes, and exclusion queries.
-10. **Outdated comment:** the import comment in `ExpandedOverlay.tsx` mentions a fragment.
+1. **TheMealDB is not credited in the app yet.** Check whether the permission requires it, and add the credit before release.
+2. **Swiping down doesn't close the overlays on Android** (seen on an emulator); the X button works. `PanGestureHandler` is deprecated, and there is no `GestureHandlerRootView` inside the Modals. → `components/recipes/ExpandedOverlay.tsx`, `components/recipes/RecipeDetailOverlay.tsx`
+3. **SDK 58 has only been tested in Expo Go.** Still open: the Android release build (R8 is on by default) and an iOS build.
+4. **New photos can take 3–7 seconds after very fast scrolling.** The Bucket needs about 1 second per photo the first time; smaller list images would help.
+5. **Large widgets show placeholder text:** "Tarif listesi yakında burada...". → `components/recipes/WidgetCard.tsx`
+6. **Tab buttons have no accessibility label.** → `components/navigation/CustomBottomTab.tsx`
+7. **Three recipes have a single step** (`mealdb-53076`, `mealdb-53236`, `mealdb-53371`), and Şakşuka, Cacık, and Karidesli Tom Yum Çorbası each appear twice.
+8. **Unused code:** `types/common.ts`, `clearFilters`, `setAnalyzing` and `setResult` in the calorie store, the `initialLayout` prop of `ExpandedOverlay`, the `better-sqlite3` package, and the repository's search, tag, category, single-recipe, all-recipes, and exclusion queries.
+9. **Outdated comment:** the import comment in `ExpandedOverlay.tsx` mentions a fragment.
 
 ## 9. Backend
 
@@ -232,8 +231,8 @@ Priority: 1–2 high, 3–4 medium, 5–10 low.
 
 ## 10. Next steps
 
-1. Settle the TheMealDB terms (issue 1), and switch Gemini to the paid plan before release (section 9).
-2. Fix issue 3, and test release builds on iOS and Android devices.
+1. Credit TheMealDB if needed (issue 1), and switch Gemini to the paid plan before release (section 9).
+2. Fix issue 2, and test release builds on iOS and Android devices.
 3. Build the real Settings screen: profile, language, notifications.
 4. **Decision pending:** a separate `userdata.db` for user interactions (`user_signals` and `recipe_interactions` tables). It is not settled whether this will be built.
 5. A signal-based recommendation engine for "Sana Özel"; depends on item 4.
