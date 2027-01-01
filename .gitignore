@@ -56,3 +56,7 @@ desktop.ini
 
 # Full recipe database (imported into Postgres, not bundled)
 data/full/
+
+# SQLite side files
+*.db-shm
+*.db-wal

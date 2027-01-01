@@ -21,6 +21,7 @@ import { spacing, radius } from '../../constants/spacing';
 import { typography } from '../../constants/typography';
 import { shadows } from '../../constants/shadows';
 import AnimatedPressable from '../shared/AnimatedPressable';
+import ErrorMessage from './ErrorMessage';
 import { cameraService } from '../../services/cameraService';
 import { useCalorieStore } from '../../store/calorieStore';
 
@@ -28,6 +29,7 @@ const SPRING = { mass: 0.6, damping: 18, stiffness: 200 };
 
 const CameraCapture = React.memo(() => {
   const analyzeImage = useCalorieStore((state) => state.analyzeImage);
+  const error = useCalorieStore((state) => state.error);
   const [sheetVisible, setSheetVisible] = useState(false);
 
   const backdropOpacity = useSharedValue(0);
@@ -104,6 +106,7 @@ const CameraCapture = React.memo(() => {
           <MaterialCommunityIcons name="camera" size={32} color="#FFFFFF" />
         </AnimatedPressable>
         <Text style={styles.cameraText}>Yemeğini fotoğrafla, kalorisini öğren</Text>
+        {error && <ErrorMessage message={error} />}
       </View>
 
       <Modal

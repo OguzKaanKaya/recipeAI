@@ -39,7 +39,7 @@ Built with Expo SDK 58 and React Native 0.88.
 
 - Node.js 22.13+ (22.x), 24.3+ (24.x), or 26+
 - Expo Go with SDK 58 support, a development build, or an iOS/Android simulator
-- A Google Gemini API key for recipe suggestions and calorie analysis
+- The recipe server from `server/`, for recipe suggestions, calorie analysis, and photos
 
 **Install dependencies**
 
@@ -47,15 +47,15 @@ Built with Expo SDK 58 and React Native 0.88.
 npm install
 ```
 
-**Add your API key**
+**Set the server address**
 
 Create a `.env` file in the project root:
 
 ```
-EXPO_PUBLIC_GEMINI_API_KEY=your_key_here
+EXPO_PUBLIC_API_URL=https://your-server.example.com
 ```
 
-`EXPO_PUBLIC_` values are bundled into the app and can be extracted from it. Move the Gemini calls behind a server before a public release.
+`EXPO_PUBLIC_` values are bundled into the app and can be extracted from it, so never put a secret there. The Gemini key belongs only on the server; see `server/.env.example`. Without the server, the app shows its bundled recipes.
 
 **Start the development server**
 
@@ -75,9 +75,10 @@ recipeAI/
 ├── components/      # UI: home, recipes, calorie, navigation, shared
 ├── constants/       # Colors, spacing, typography, shadows
 ├── data/            # Bundled SQLite recipe database
-├── hooks/           # useFavorites
+├── hooks/           # useFavorites, usePagedRecipes
 ├── recipesai_db/    # Old test database (unused)
-├── services/        # Gemini, camera, and SQLite access (services/db)
+├── server/          # Recipe and AI server (Hono, Postgres)
+├── services/        # Server API, AI, camera, and SQLite access (services/db)
 ├── store/           # Zustand stores: favorites, calories, filters
 └── types/           # Shared TypeScript types
 ```
@@ -98,8 +99,8 @@ See [AGENTS.md](AGENTS.md) for architecture, coding rules, and known issues.
 | State management | Zustand 5 |
 | Database | expo-sqlite |
 | Storage | @react-native-async-storage/async-storage |
-| AI | Google Gemini 2.5 Flash (REST API) |
-| Camera and gallery | expo-image-picker |
+| AI | Google Gemini, called only by the server |
+| Camera, gallery, images | expo-image-picker, expo-image-manipulator, expo-image |
 | Fonts | Playfair Display, DM Sans (expo-google-fonts) |
 | UI effects | expo-blur (glassmorphism) |
 | Icons | @expo/vector-icons |
@@ -113,7 +114,7 @@ See [AGENTS.md](AGENTS.md) for architecture, coding rules, and known issues.
 - Four expandable widget cards: Popular, Favorites, For You (a random selection), and Quick Recipes
 - Tapping a widget opens an overlay with its recipe list; tapping a recipe opens ingredients, steps, and macros
 - Overlays close by swiping down, tapping outside, or using the close button
-- Recipes are stored in a bundled SQLite database and work offline
+- Recipes and photos come from the server; a bundled SQLite database keeps all recipes available offline
 - Favorites, including AI suggestions, persist across sessions
 
 **Home screen**
@@ -137,8 +138,8 @@ See [AGENTS.md](AGENTS.md) for architecture, coding rules, and known issues.
 
 ## Notes
 
-- Recipe suggestions and calorie analysis need an internet connection and a Gemini API key.
+- Recipe suggestions and calorie analysis need an internet connection.
 - Calorie and macro values are AI estimates.
-- If the local database cannot be opened, the app falls back to built-in sample recipes.
+- Without internet, recipes come from the bundled database, and only photos seen before are shown.
 
 Made by Demokan Turan and Oğuz Kaan Kaya

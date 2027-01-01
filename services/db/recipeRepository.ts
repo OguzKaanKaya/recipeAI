@@ -1,5 +1,6 @@
 import * as SQLite from 'expo-sqlite';
 import { Recipe } from '../../types/recipe';
+import { apiUrl } from '../apiClient';
 import { getDatabase } from './database';
 
 // Flat row shape returned by the `recipes` table
@@ -15,6 +16,7 @@ type RecipeRow = {
   thumbnail: string;
   category: 'yemek' | 'icecek';
   popularity: number;
+  servings: number;
 };
 
 // Fetches related tags/ingredients/steps and assembles full Recipe objects.
@@ -71,6 +73,9 @@ async function hydrateRecipes(
     fat: row.fat,
     thumbnail: row.thumbnail,
     category: row.category,
+    servings: row.servings,
+    // Same address as from the server, so images seen before are found in the cache offline.
+    imageUrl: apiUrl(`/images/${encodeURIComponent(row.id)}.jpg`),
     tags: tagMap.get(row.id) ?? [],
     ingredients: ingredientMap.get(row.id) ?? [],
     steps: stepMap.get(row.id) ?? [],
@@ -117,12 +122,12 @@ export async function getAllRecipes(limit?: number, offset?: number): Promise<Re
   return hydrateRecipes(db, rows);
 }
 
-export async function getPopularRecipes(limit: number): Promise<Recipe[]> {
+export async function getPopularRecipes(limit: number, offset = 0): Promise<Recipe[]> {
   const db = await getDatabase();
 
   const rows = await db.getAllAsync<RecipeRow>(
-    'SELECT * FROM recipes ORDER BY popularity DESC, id LIMIT ?',
-    [limit]
+    'SELECT * FROM recipes ORDER BY popularity DESC, id LIMIT ? OFFSET ?',
+    [limit, offset]
   );
   return hydrateRecipes(db, rows);
 }
@@ -181,12 +186,16 @@ export async function getRecipesByCategory(
   return hydrateRecipes(db, rows);
 }
 
-export async function getQuickRecipes(maxPrepTime: number, limit?: number): Promise<Recipe[]> {
+export async function getQuickRecipes(
+  maxPrepTime: number,
+  limit?: number,
+  offset = 0
+): Promise<Recipe[]> {
   const db = await getDatabase();
 
   const rows = await db.getAllAsync<RecipeRow>(
-    'SELECT * FROM recipes WHERE prep_time <= ? ORDER BY prep_time ASC, popularity DESC, id LIMIT ?',
-    [maxPrepTime, limit ?? -1]
+    'SELECT * FROM recipes WHERE prep_time <= ? ORDER BY prep_time ASC, popularity DESC, id LIMIT ? OFFSET ?',
+    [maxPrepTime, limit ?? -1, offset]
   );
   return hydrateRecipes(db, rows);
 }

@@ -28,6 +28,7 @@ import { typography } from '../../constants/typography';
 import { Recipe } from '../../types/recipe';
 import { useFavorites } from '../../hooks/useFavorites';
 import GlassContainer from '../shared/GlassContainer';
+import RecipeImage from './RecipeImage';
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 const SPRING_CONFIG = { mass: 0.7, damping: 18, stiffness: 180 };
@@ -105,7 +106,7 @@ const HeartButton = React.memo(({ recipe }: { recipe: Recipe }) => {
         <Animated.View style={[StyleSheet.absoluteFill, styles.heartIcon, filledStyle]}>
           <Ionicons name="heart" size={22} color={colors.favoriteActive} />
         </Animated.View>
-        <Ionicons name="heart-outline" size={22} color="transparent" />
+        <Ionicons name="heart-outline" size={22} style={styles.hidden} />
       </Animated.View>
     </Pressable>
   );
@@ -201,10 +202,10 @@ const RecipeDetailOverlay = React.memo(({ visible, onClose, recipe }: Props) => 
               <View style={styles.handleBar} accessibilityRole="none" />
 
               <View style={styles.header}>
-                <View style={[styles.thumbnailCircle, { backgroundColor: recipe.thumbnail }]} />
+                <RecipeImage recipe={recipe} style={styles.thumbnailCircle} />
                 <View style={styles.titleGroup}>
                   <Text style={styles.title} numberOfLines={2}>{recipe.name}</Text>
-                  <Text style={styles.meta}>{recipe.prepTime} dk · {recipe.calories} kcal</Text>
+                  <Text style={styles.meta}>{recipe.prepTime} dk · {recipe.calories} kcal / porsiyon</Text>
                   <Text style={styles.meta} numberOfLines={1}>Protein {Math.round(recipe.protein)}g · Karb. {Math.round(recipe.carbs)}g · Yağ {Math.round(recipe.fat)}g</Text>
                 </View>
                 <View style={styles.actionColumn}>
@@ -228,7 +229,19 @@ const RecipeDetailOverlay = React.memo(({ visible, onClose, recipe }: Props) => 
                 showsVerticalScrollIndicator={false}
                 contentContainerStyle={styles.scrollContent}
               >
-                <Text style={styles.sectionTitle}>İçindekiler</Text>
+                {recipe.imageUrl ? (
+                  <StaggeredItem index={0}>
+                    <RecipeImage
+                      recipe={recipe}
+                      style={styles.photo}
+                      accessibilityLabel={`${recipe.name} fotoğrafı`}
+                    />
+                  </StaggeredItem>
+                ) : null}
+
+                <Text style={styles.sectionTitle}>
+                  İçindekiler{recipe.servings ? ` · ${recipe.servings} porsiyonluk` : ''}
+                </Text>
                 {recipe.ingredients.map((ingredient, index) => (
                   <StaggeredItem key={`ing-${index}`} index={index} baseDelay={150}>
                     <View style={styles.ingredientRow}>
@@ -336,6 +349,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
+  hidden: {
+    opacity: 0,
+  },
   closeButton: {
     padding: spacing.xs,
   },
@@ -351,6 +367,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xl,
     paddingTop: spacing.lg,
     paddingBottom: spacing.xxl,
+  },
+  photo: {
+    height: 180,
+    borderRadius: radius.md,
+    marginBottom: spacing.xl,
   },
   sectionTitle: {
     fontFamily: typography.bodyFontBold,

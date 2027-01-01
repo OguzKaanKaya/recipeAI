@@ -25,6 +25,10 @@ export const colors = {
   // Favoriler
   favoriteActive: '#E63946',
   favoriteInactive: '#A0A0A0',
+  // Hata kutusu
+  errorText: '#C62828',
+  errorBg: '#FFF5F5',
+  errorBorder: '#FFCDD2',
 } as const;
 
 export type ColorKey = keyof typeof colors;
