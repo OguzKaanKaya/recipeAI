@@ -6,16 +6,17 @@ import { colors } from '../../constants/colors';
 import { spacing, radius } from '../../constants/spacing';
 import { typography } from '../../constants/typography';
 import { shadows } from '../../constants/shadows';
-import { suggestRecipes } from '../../services/geminiService';
+import { suggestRecipes } from '../../services/aiService';
 import { useFilterStore } from '../../store/filterStore';
 import { LLMResponse, Recipe } from '../../types/recipe';
 import AnimatedPressable from '../shared/AnimatedPressable';
 import GlassContainer from '../shared/GlassContainer';
 import RecipeDetailOverlay from '../recipes/RecipeDetailOverlay';
+import ErrorMessage from './ErrorMessage';
 
 /**
  * Yapay zeka destekli tarif arama kutusu.
- * Kullanıcının girdiği malzemelere göre geminiService üzerinden öneri alır.
+ * Kullanıcının girdiği malzemelere göre aiService üzerinden öneri alır.
  */
 const RecipeSearchBox = React.memo(() => {
   const [input, setInput] = useState('');
@@ -35,8 +36,8 @@ const RecipeSearchBox = React.memo(() => {
     try {
       const response = await suggestRecipes(input, selectedFilters);
       setResult(response);
-    } catch (err: any) {
-      setError(err.message || 'Bir hata oluştu. Lütfen tekrar deneyin.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Bir hata oluştu. Lütfen tekrar deneyin.');
     } finally {
       setLoading(false);
     }
@@ -103,15 +104,7 @@ const RecipeSearchBox = React.memo(() => {
         onClose={() => setSelectedRecipe(null)}
       />
 
-      {error && (
-        <Animated.View
-          entering={FadeInUp.springify()}
-          layout={Layout.springify()}
-          style={[styles.resultContainer, styles.errorContainer]}
-        >
-          <Text style={styles.errorText}>{error}</Text>
-        </Animated.View>
-      )}
+      {error && <ErrorMessage message={error} />}
     </View>
   );
 });
@@ -186,16 +179,6 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     lineHeight: typography.caption * 1.4,
     flex: 1,
-  },
-  errorContainer: {
-    borderColor: '#FFCDD2',
-    backgroundColor: '#FFF5F5',
-  },
-  errorText: {
-    fontFamily: typography.bodyFont,
-    fontSize: typography.caption,
-    color: '#C62828',
-    lineHeight: typography.caption * 1.4,
   },
 });
 

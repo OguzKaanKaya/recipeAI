@@ -1,13 +1,13 @@
 import { create } from 'zustand';
 import { CalorieResult } from '../types/calorie';
-import { analyzeFood } from '../services/geminiService';
+import { analyzeFood } from '../services/aiService';
 
 interface CalorieStore {
   currentResult: CalorieResult | null;
   isAnalyzing: boolean;
   error: string | null;
   setAnalyzing: (v: boolean) => void;
-  analyzeImage: (uri: string) => Promise<void>;
+  analyzeImage: (base64Image: string) => Promise<void>;
   setResult: (r: CalorieResult) => void;
   clearResult: () => void;
 }
@@ -23,15 +23,15 @@ export const useCalorieStore = create<CalorieStore>((set) => ({
 
   setAnalyzing: (v: boolean) => set({ isAnalyzing: v }),
 
-  analyzeImage: async (uri: string) => {
+  analyzeImage: async (base64Image: string) => {
     set({ isAnalyzing: true, error: null });
     try {
-      const result = await analyzeFood(uri);
+      const result = await analyzeFood(base64Image);
       set({ currentResult: result, isAnalyzing: false });
-    } catch (err: any) {
+    } catch (err) {
       set({
         isAnalyzing: false,
-        error: err.message || 'Analiz sırasında bir hata oluştu.',
+        error: err instanceof Error ? err.message : 'Analiz sırasında bir hata oluştu.',
       });
     }
   },
