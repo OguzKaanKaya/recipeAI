@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   StyleSheet,
   View,
@@ -6,7 +6,9 @@ import {
   Text,
   Dimensions,
   Pressable,
-  ScrollView,
+  FlatList,
+  ActivityIndicator,
+  ListRenderItemInfo,
 } from 'react-native';
 import Animated, {
   useSharedValue,
@@ -36,6 +38,11 @@ const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 
 const SPRING_CONFIG = { mass: 0.7, damping: 18, stiffness: 180 };
 
+/** Only these rows appear one after another; the delay of later rows would be far too long. */
+const STAGGERED_ROWS = 20;
+/** Time until the last staggered row is visible. */
+const STAGGER_TOTAL_MS = 150 + STAGGERED_ROWS * 50 + 250;
+
 interface Props {
   visible: boolean;
   onClose: () => void;
@@ -44,24 +51,33 @@ interface Props {
   recipes?: Recipe[];
   /** Liste boşsa "favori yok" mesajının yerine gösterilir. */
   errorMessage?: string;
+  /** İlk sayfa veya sonraki sayfa yükleniyor. */
+  loading?: boolean;
+  /** Liste sonuna yaklaşınca çağrılır. */
+  onEndReached?: () => void;
   initialLayout: { x: number; y: number; width: number; height: number } | null;
 }
 
 interface ListItemProps {
   recipe: Recipe;
   index: number;
-  onPress?: () => void;
+  /** Yalnızca satır ilk kez çizilirken dikkate alınır. */
+  animate: boolean;
+  onPress: (recipe: Recipe) => void;
 }
 
-const StaggeredItem = React.memo(({ recipe, index, onPress }: ListItemProps) => {
-  const opacity = useSharedValue(0);
-  const translateY = useSharedValue(20);
+const StaggeredItem = React.memo(({ recipe, index, animate, onPress }: ListItemProps) => {
+  const opacity = useSharedValue(animate ? 0 : 1);
+  const translateY = useSharedValue(animate ? 20 : 0);
   const staggerDelay = 150 + index * 50;
 
   useEffect(() => {
+    if (!animate) return;
     opacity.value = withDelay(staggerDelay, withTiming(1, { duration: 250, easing: Easing.out(Easing.quad) }));
     translateY.value = withDelay(staggerDelay, withTiming(0, { duration: 250, easing: Easing.out(Easing.quad) }));
-  }, [staggerDelay, opacity, translateY]);
+  }, [animate, staggerDelay, opacity, translateY]);
+
+  const handlePress = useCallback(() => onPress(recipe), [onPress, recipe]);
 
   const style = useAnimatedStyle(() => ({
     opacity: opacity.value,
@@ -70,13 +86,15 @@ const StaggeredItem = React.memo(({ recipe, index, onPress }: ListItemProps) => 
 
   return (
     <Animated.View style={style}>
-      <RecipeListItem recipe={recipe} onPress={onPress} />
+      <RecipeListItem recipe={recipe} onPress={handlePress} />
       <View style={styles.itemDivider} />
     </Animated.View>
   );
 });
 
 StaggeredItem.displayName = 'StaggeredItem';
+
+const keyExtractor = (recipe: Recipe) => recipe.id;
 
 /**
  * Widget genişlediğinde açılan glassmorphism overlay.
@@ -93,6 +111,8 @@ const ExpandedOverlay = React.memo(({
   icon,
   recipes,
   errorMessage,
+  loading,
+  onEndReached,
   initialLayout,
 }: Props) => {
   const backdropOpacity = useSharedValue(0);
@@ -108,6 +128,26 @@ const ExpandedOverlay = React.memo(({
   const handleRecipePress = useCallback((recipe: Recipe) => {
     setSelectedRecipe(recipe);
   }, []);
+
+  // Rows leave and re-enter the list while scrolling; they must not animate again.
+  const staggerDone = useRef(false);
+  const hasRecipes = displayRecipes.length > 0;
+  useEffect(() => {
+    if (!hasRecipes) return;
+    const timer = setTimeout(() => {
+      staggerDone.current = true;
+    }, STAGGER_TOTAL_MS);
+    return () => clearTimeout(timer);
+  }, [hasRecipes]);
+
+  const renderItem = useCallback(({ item, index }: ListRenderItemInfo<Recipe>) => (
+    <StaggeredItem
+      recipe={item}
+      index={index}
+      animate={index < STAGGERED_ROWS && !staggerDone.current}
+      onPress={handleRecipePress}
+    />
+  ), [handleRecipePress]);
 
   const handleDetailClose = useCallback(() => {
     setSelectedRecipe(null);
@@ -219,7 +259,15 @@ const ExpandedOverlay = React.memo(({
               <View style={styles.divider} />
 
               {/* Tarif listesi — stagger animasyonuyla */}
-              {displayRecipes.length === 0 ? (
+              {!hasRecipes && loading && !errorMessage ? (
+                <View style={styles.emptyState}>
+                  <ActivityIndicator
+                    size="large"
+                    color={colors.accent}
+                    accessibilityLabel="Tarifler yükleniyor"
+                  />
+                </View>
+              ) : !hasRecipes ? (
                 <View style={styles.emptyState}>
                   <MaterialCommunityIcons
                     name={errorMessage ? 'alert-circle-outline' : 'heart-off-outline'}
@@ -230,22 +278,28 @@ const ExpandedOverlay = React.memo(({
                   <Text style={styles.emptyText}>{errorMessage ?? 'Henüz favori tarifin yok'}</Text>
                 </View>
               ) : (
-                <ScrollView
+                <FlatList
+                  data={displayRecipes}
+                  renderItem={renderItem}
+                  keyExtractor={keyExtractor}
+                  initialNumToRender={STAGGERED_ROWS}
+                  onEndReached={onEndReached}
+                  onEndReachedThreshold={1.5}
+                  ListFooterComponent={
+                    loading ? (
+                      <ActivityIndicator
+                        style={styles.footer}
+                        color={colors.accent}
+                        accessibilityLabel="Diğer tarifler yükleniyor"
+                      />
+                    ) : undefined
+                  }
                   style={styles.content}
                   showsVerticalScrollIndicator={false}
                   contentContainerStyle={styles.scrollList}
                   accessibilityRole="list"
                   accessibilityLabel={`${title} tarif listesi`}
-                >
-                  {displayRecipes.map((recipe, index) => (
-                    <StaggeredItem
-                      key={recipe.id}
-                      recipe={recipe}
-                      index={index}
-                      onPress={() => handleRecipePress(recipe)}
-                    />
-                  ))}
-                </ScrollView>
+                />
               )}
             </GlassContainer>
           </Animated.View>
@@ -333,6 +387,9 @@ const styles = StyleSheet.create({
   scrollList: {
     paddingHorizontal: spacing.xl,
     paddingBottom: spacing.xl,
+  },
+  footer: {
+    paddingVertical: spacing.lg,
   },
   itemDivider: {
     height: 1,

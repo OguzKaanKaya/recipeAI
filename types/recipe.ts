@@ -16,6 +16,8 @@ export interface Recipe {
   ingredients: string[];
   steps: string[];
   category?: 'yemek' | 'icecek'; // DB entegrasyonunda zorunlu hale gelecek
+  servings?: number; // besin değerleri 1 porsiyon, malzemeler tüm porsiyonlar için; eski AI tariflerinde yok
+  imageUrl?: string | null; // tam adres; AI tariflerinde yok
 }
 
 /**

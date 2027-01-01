@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { StyleSheet, Text, View, ScrollView, LayoutRectangle, Pressable } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -7,61 +7,129 @@ import { spacing, radius } from '../../constants/spacing';
 import { typography } from '../../constants/typography';
 import { Recipe } from '../../types/recipe';
 import { useFavorites } from '../../hooks/useFavorites';
+import { usePagedRecipes } from '../../hooks/usePagedRecipes';
 import {
   getPopularRecipes,
   getRecipesByIds,
   getRandomRecipes,
   getQuickRecipes,
-} from '../../services/db/recipeRepository';
+  retryConnection,
+  RecipeResult,
+} from '../../services/recipeService';
+import { ConnectionProblem } from '../../services/apiClient';
 import WidgetCard from '../../components/recipes/WidgetCard';
 import ExpandedOverlay from '../../components/recipes/ExpandedOverlay';
 
 const LOAD_ERROR = 'Tarifler yüklenemedi. Lütfen tekrar deneyin.';
+const PROBLEM_TEXT: Record<ConnectionProblem, string> = {
+  offline: 'Çevrimdışısın, kayıtlı tarifler gösteriliyor.',
+  server: 'Sunucuya ulaşılamıyor, kayıtlı tarifler gösteriliyor.',
+};
 
 export default function RecipesScreen() {
   const { favorites, savedAiRecipes } = useFavorites();
 
-  const [widgetRecipes, setWidgetRecipes] = useState<Record<string, Recipe[]>>({
-    'Popüler': [],
-    'Favoriler': [],
-    'Sana Özel': [],
-    'Hızlı Tarifler': [],
-  });
+  const [randomRecipes, setRandomRecipes] = useState<Recipe[]>([]);
+  const [randomLoading, setRandomLoading] = useState(true);
+  const [favoriteRecipes, setFavoriteRecipes] = useState<Recipe[]>([]);
+  const [favoritesLoading, setFavoritesLoading] = useState(false);
+  // Favorites loaded so far, so that a tap on a heart doesn't load all of them again.
+  const loadedFavorites = useRef(new Map<string, Recipe>());
 
   const [loadFailed, setLoadFailed] = useState(false);
+  const [problem, setProblem] = useState<ConnectionProblem | null>(null);
   const [attempt, setAttempt] = useState(0);
 
   const handleRetry = useCallback(() => {
+    retryConnection();
+    loadedFavorites.current.clear();
     setLoadFailed(false);
     setAttempt(prev => prev + 1);
   }, []);
 
-  useEffect(() => {
-    const handleError = (err: unknown) => {
-      console.error('[recipes] Lists could not be loaded:', err);
-      setLoadFailed(true);
-    };
-    getPopularRecipes(20).then(popular =>
-      setWidgetRecipes(prev => ({ ...prev, 'Popüler': popular }))
-    ).catch(handleError);
-    getRandomRecipes(5).then(random =>
-      setWidgetRecipes(prev => ({ ...prev, 'Sana Özel': random }))
-    ).catch(handleError);
-    getQuickRecipes(20, 20).then(quick =>
-      setWidgetRecipes(prev => ({ ...prev, 'Hızlı Tarifler': quick }))
-    ).catch(handleError);
-  }, [attempt]);
+  const handleLoaded = useCallback((result: RecipeResult) => setProblem(result.problem), []);
+  const handleError = useCallback((err: unknown) => {
+    console.error('[recipes] Recipes could not be loaded:', err);
+    setLoadFailed(true);
+  }, []);
+
+  const popular = usePagedRecipes({
+    loadPage: getPopularRecipes,
+    attempt,
+    onLoaded: handleLoaded,
+    onError: handleError,
+  });
+  const quick = usePagedRecipes({
+    loadPage: getQuickRecipes,
+    attempt,
+    onLoaded: handleLoaded,
+    onError: handleError,
+  });
 
   useEffect(() => {
-    getRecipesByIds(favorites).then(dbFavs =>
-      setWidgetRecipes(prev => ({ ...prev, 'Favoriler': [...dbFavs, ...savedAiRecipes] }))
-    ).catch((err: unknown) => {
-      console.error('[recipes] Favorites could not be loaded:', err);
-      setLoadFailed(true);
-      // AI recipes don't need the database, so they stay visible.
-      setWidgetRecipes(prev => ({ ...prev, 'Favoriler': savedAiRecipes }));
-    });
-  }, [favorites, savedAiRecipes, attempt]);
+    setRandomLoading(true);
+    getRandomRecipes(5)
+      .then(result => {
+        setRandomRecipes(result.items);
+        handleLoaded(result);
+      })
+      .catch(handleError)
+      .finally(() => setRandomLoading(false));
+  }, [attempt, handleLoaded, handleError]);
+
+  useEffect(() => {
+    const loaded = loadedFavorites.current;
+    // AI recipes don't need the server or the database, so they are always visible.
+    const show = () => setFavoriteRecipes([
+      ...favorites.flatMap(id => loaded.get(id) ?? []),
+      ...savedAiRecipes,
+    ]);
+
+    const missing = favorites.filter(id => !loaded.has(id));
+    if (missing.length === 0) {
+      setFavoritesLoading(false);
+      show();
+      return;
+    }
+    // An older, slower answer must not replace a newer one.
+    let outdated = false;
+    setFavoritesLoading(true);
+    getRecipesByIds(missing)
+      .then(result => {
+        if (outdated) return;
+        result.items.forEach(r => loaded.set(r.id, r));
+        handleLoaded(result);
+      })
+      .catch((err: unknown) => {
+        if (!outdated) handleError(err);
+      })
+      .finally(() => {
+        if (outdated) return;
+        setFavoritesLoading(false);
+        show();
+      });
+    return () => {
+      outdated = true;
+    };
+  }, [favorites, savedAiRecipes, attempt, handleLoaded, handleError]);
+
+  const widgetRecipes = useMemo<Record<string, Recipe[]>>(() => ({
+    'Popüler': popular.recipes,
+    'Favoriler': favoriteRecipes,
+    'Sana Özel': randomRecipes,
+    'Hızlı Tarifler': quick.recipes,
+  }), [popular.recipes, favoriteRecipes, randomRecipes, quick.recipes]);
+
+  const widgetLoading: Record<string, boolean> = {
+    'Popüler': popular.loading,
+    'Favoriler': favoritesLoading,
+    'Sana Özel': randomLoading,
+    'Hızlı Tarifler': quick.loading,
+  };
+  const widgetLoadNext: Record<string, (() => void) | undefined> = {
+    'Popüler': popular.loadNext,
+    'Hızlı Tarifler': quick.loadNext,
+  };
 
   const [expandedWidget, setExpandedWidget] = useState<{
     title: string;
@@ -113,9 +181,11 @@ export default function RecipesScreen() {
           Tarifler
         </Text>
 
-        {loadFailed && (
+        {(loadFailed || problem) && (
           <View style={styles.errorBox} accessibilityRole="alert">
-            <Text style={styles.errorText}>{LOAD_ERROR}</Text>
+            <Text style={styles.errorText}>
+              {loadFailed || !problem ? LOAD_ERROR : PROBLEM_TEXT[problem]}
+            </Text>
             <Pressable
               onPress={handleRetry}
               hitSlop={8}
@@ -177,6 +247,8 @@ export default function RecipesScreen() {
               ? LOAD_ERROR
               : undefined
           }
+          loading={widgetLoading[expandedWidget.title]}
+          onEndReached={widgetLoadNext[expandedWidget.title]}
           initialLayout={expandedWidget.layout}
         />
       )}

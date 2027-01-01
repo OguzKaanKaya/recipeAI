@@ -1,4 +1,4 @@
-import React, { useCallback } from 'react';
+import React, { useCallback, useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import Animated, {
@@ -26,6 +26,11 @@ const FavoriteButton = React.memo(({ recipe, size = 20 }: Props) => {
   const scale = useSharedValue(1);
   const fillOpacity = useSharedValue(active ? 1 : 0);
 
+  // Also follows changes made elsewhere, such as in the detail view.
+  useEffect(() => {
+    fillOpacity.value = withTiming(active ? 1 : 0, { duration: 300 });
+  }, [active, fillOpacity]);
+
   const handlePress = useCallback(async () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
 
@@ -34,8 +39,7 @@ const FavoriteButton = React.memo(({ recipe, size = 20 }: Props) => {
     scale.value = withSpring(1.4, { mass: 0.3, damping: 8 }, () => {
       scale.value = withSpring(1.0);
     });
-    fillOpacity.value = withTiming(active ? 0 : 1, { duration: 300 });
-  }, [recipe, toggleRecipe, active, scale, fillOpacity]);
+  }, [recipe, toggleRecipe, scale]);
 
   const scaleStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }],
