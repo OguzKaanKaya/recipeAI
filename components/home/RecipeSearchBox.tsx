@@ -15,7 +15,7 @@ import RecipeDetailOverlay from '../recipes/RecipeDetailOverlay';
 
 /**
  * Yapay zeka destekli tarif arama kutusu.
- * Kullanıcının girdiği malzemelere göre mockLLMService üzerinden öneri alır.
+ * Kullanıcının girdiği malzemelere göre geminiService üzerinden öneri alır.
  */
 const RecipeSearchBox = React.memo(() => {
   const [input, setInput] = useState('');

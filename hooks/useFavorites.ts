@@ -2,44 +2,36 @@ import { useCallback } from 'react';
 import { useFavoritesStore } from '../store/favoritesStore';
 import { Recipe } from '../types/recipe';
 
+/**
+ * Favorilere erişim katmanı. AI tarifleri veritabanında olmadığı için tam kopya olarak,
+ * veritabanı tarifleri ise yalnızca ID ile saklanır.
+ */
 export const useFavorites = () => {
   const favorites = useFavoritesStore((state) => state.favorites);
   const addFavorite = useFavoritesStore((state) => state.addFavorite);
   const removeFavorite = useFavoritesStore((state) => state.removeFavorite);
-  const isFavoriteStore = useFavoritesStore((state) => state.isFavorite);
+  const isFavorite = useFavoritesStore((state) => state.isFavorite);
 
   const savedAiRecipes = useFavoritesStore((state) => state.savedAiRecipes);
   const saveAiRecipe = useFavoritesStore((state) => state.saveAiRecipe);
-  const unsaveAiRecipeStore = useFavoritesStore((state) => state.unsaveAiRecipe);
-  const isAiSavedStore = useFavoritesStore((state) => state.isAiSaved);
+  const unsaveAiRecipe = useFavoritesStore((state) => state.unsaveAiRecipe);
+  const isAiSaved = useFavoritesStore((state) => state.isAiSaved);
 
-  const toggleFavorite = useCallback((id: string) => {
-    if (isFavoriteStore(id)) {
-      removeFavorite(id);
-    } else {
-      addFavorite(id);
-    }
-  }, [addFavorite, removeFavorite, isFavoriteStore]);
+  const isSaved = useCallback(
+    (id: string) => isFavorite(id) || isAiSaved(id),
+    [isFavorite, isAiSaved]
+  );
 
-  const unsaveAiRecipe = useCallback((id: string) => {
-    unsaveAiRecipeStore(id);
-  }, [unsaveAiRecipeStore]);
-
-  const toggleAiRecipe = useCallback((recipe: Recipe) => {
-    if (isAiSavedStore(recipe.id)) {
-      unsaveAiRecipeStore(recipe.id);
-    } else {
+  const toggleRecipe = useCallback((recipe: Recipe) => {
+    if (isSaved(recipe.id)) {
+      removeFavorite(recipe.id);
+      unsaveAiRecipe(recipe.id);
+    } else if (recipe.id.startsWith('ai_')) {
       saveAiRecipe(recipe);
+    } else {
+      addFavorite(recipe.id);
     }
-  }, [saveAiRecipe, unsaveAiRecipeStore, isAiSavedStore]);
+  }, [isSaved, addFavorite, removeFavorite, saveAiRecipe, unsaveAiRecipe]);
 
-  return {
-    favorites,
-    toggleFavorite,
-    isFavorite: isFavoriteStore,
-    savedAiRecipes,
-    toggleAiRecipe,
-    unsaveAiRecipe,
-    isAiSaved: isAiSavedStore,
-  };
+  return { favorites, savedAiRecipes, isSaved, toggleRecipe };
 };

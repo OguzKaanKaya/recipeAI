@@ -6,7 +6,7 @@
     "start": "expo start",
     "android": "expo run:android",
     "ios": "expo run:ios",
-    "build:db": "node data/seed/build-db.js"
+    "build:db": "npm --prefix server run build:app-db --"
   },
   "dependencies": {
     "@expo-google-fonts/dm-sans": "^0.2.3",

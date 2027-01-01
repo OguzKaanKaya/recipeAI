@@ -42,6 +42,8 @@ interface Props {
   title: string;
   icon: keyof typeof MaterialCommunityIcons.glyphMap;
   recipes?: Recipe[];
+  /** Liste boşsa "favori yok" mesajının yerine gösterilir. */
+  errorMessage?: string;
   initialLayout: { x: number; y: number; width: number; height: number } | null;
 }
 
@@ -90,6 +92,7 @@ const ExpandedOverlay = React.memo(({
   title,
   icon,
   recipes,
+  errorMessage,
   initialLayout,
 }: Props) => {
   const backdropOpacity = useSharedValue(0);
@@ -219,12 +222,12 @@ const ExpandedOverlay = React.memo(({
               {displayRecipes.length === 0 ? (
                 <View style={styles.emptyState}>
                   <MaterialCommunityIcons
-                    name="heart-off-outline"
+                    name={errorMessage ? 'alert-circle-outline' : 'heart-off-outline'}
                     size={48}
                     color={colors.accent}
                     style={styles.emptyIcon}
                   />
-                  <Text style={styles.emptyText}>Henüz favori tarifin yok</Text>
+                  <Text style={styles.emptyText}>{errorMessage ?? 'Henüz favori tarifin yok'}</Text>
                 </View>
               ) : (
                 <ScrollView

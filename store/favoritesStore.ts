@@ -3,6 +3,9 @@ import { persist, createJSONStorage } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Recipe } from '../types/recipe';
 
+// Veritabanı tariflerinin ID biçimleri (r001: kaldırılan eski test tarifleri)
+const DB_RECIPE_ID = /^(r\d{3}|mealdb-\d+)$/;
+
 interface FavoritesStore {
   // DB tarifler — sadece ID saklanır, veri DB'den çekilir
   favorites: string[];
@@ -55,6 +58,17 @@ export const useFavoritesStore = create<FavoritesStore>()(
     {
       name: 'favorites-storage',
       storage: createJSONStorage(() => AsyncStorage),
+      version: 1,
+      // Sürüm 0, veritabanı tariflerini de tam kopya olarak saklıyordu; yalnızca ID'leri kalır.
+      migrate: (persisted) => {
+        const old = persisted as Partial<Pick<FavoritesStore, 'favorites' | 'savedAiRecipes'>>;
+        const saved = old.savedAiRecipes ?? [];
+        const dbIds = saved.map((r) => r.id).filter((id) => DB_RECIPE_ID.test(id));
+        return {
+          favorites: [...new Set([...(old.favorites ?? []), ...dbIds])],
+          savedAiRecipes: saved.filter((r) => !DB_RECIPE_ID.test(r.id)),
+        };
+      },
     }
   )
 );

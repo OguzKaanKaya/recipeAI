@@ -15,14 +15,13 @@ import { useFavorites } from '../../hooks/useFavorites';
 import AnimatedPressable from '../shared/AnimatedPressable';
 
 interface Props {
-  recipeId: string;
-  recipe?: Recipe;
+  recipe: Recipe;
   size?: number;
 }
 
-const FavoriteButton = React.memo(({ recipeId, recipe, size = 20 }: Props) => {
-  const { isFavorite, toggleFavorite, isAiSaved, unsaveAiRecipe, toggleAiRecipe } = useFavorites();
-  const active = isFavorite(recipeId) || isAiSaved(recipeId);
+const FavoriteButton = React.memo(({ recipe, size = 20 }: Props) => {
+  const { isSaved, toggleRecipe } = useFavorites();
+  const active = isSaved(recipe.id);
 
   const scale = useSharedValue(1);
   const fillOpacity = useSharedValue(active ? 1 : 0);
@@ -30,19 +29,13 @@ const FavoriteButton = React.memo(({ recipeId, recipe, size = 20 }: Props) => {
   const handlePress = useCallback(async () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
 
-    if (isAiSaved(recipeId)) {
-      unsaveAiRecipe(recipeId);
-    } else if (recipe && !isFavorite(recipeId)) {
-      toggleAiRecipe(recipe);
-    } else {
-      toggleFavorite(recipeId);
-    }
+    toggleRecipe(recipe);
 
     scale.value = withSpring(1.4, { mass: 0.3, damping: 8 }, () => {
       scale.value = withSpring(1.0);
     });
     fillOpacity.value = withTiming(active ? 0 : 1, { duration: 300 });
-  }, [recipeId, recipe, isFavorite, toggleFavorite, isAiSaved, unsaveAiRecipe, toggleAiRecipe, active, scale, fillOpacity]);
+  }, [recipe, toggleRecipe, active, scale, fillOpacity]);
 
   const scaleStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }],

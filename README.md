@@ -74,13 +74,12 @@ recipeAI/
 ├── app/             # Screens and layouts (expo-router)
 ├── components/      # UI: home, recipes, calorie, navigation, shared
 ├── constants/       # Colors, spacing, typography, shadows
-├── data/            # Bundled SQLite database and fallback recipes
+├── data/            # Bundled SQLite recipe database
 ├── hooks/           # useFavorites
-├── recipesai_db/    # Source copy of the database
+├── recipesai_db/    # Old test database (unused)
 ├── services/        # Gemini, camera, and SQLite access (services/db)
 ├── store/           # Zustand stores: favorites, calories, filters
-├── types/           # Shared TypeScript types
-└── utils/           # Helpers
+└── types/           # Shared TypeScript types
 ```
 
 See [AGENTS.md](AGENTS.md) for architecture, coding rules, and known issues.

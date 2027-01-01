@@ -64,9 +64,9 @@ const StaggeredItem = React.memo(({ children, index, baseDelay = 150 }: Staggere
 
 StaggeredItem.displayName = 'StaggeredItem';
 
-const AiHeartButton = React.memo(({ recipe }: { recipe: Recipe }) => {
-  const { isAiSaved, toggleAiRecipe } = useFavorites();
-  const saved = isAiSaved(recipe.id);
+const HeartButton = React.memo(({ recipe }: { recipe: Recipe }) => {
+  const { isSaved, toggleRecipe } = useFavorites();
+  const saved = isSaved(recipe.id);
 
   const scale = useSharedValue(1);
   const fillOpacity = useSharedValue(saved ? 1 : 0);
@@ -77,11 +77,11 @@ const AiHeartButton = React.memo(({ recipe }: { recipe: Recipe }) => {
 
   const handlePress = useCallback(() => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    toggleAiRecipe(recipe);
+    toggleRecipe(recipe);
     scale.value = withSpring(1.4, { mass: 0.3, damping: 8 }, () => {
       scale.value = withSpring(1.0);
     });
-  }, [recipe, toggleAiRecipe, scale]);
+  }, [recipe, toggleRecipe, scale]);
 
   const scaleStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }],
@@ -111,7 +111,7 @@ const AiHeartButton = React.memo(({ recipe }: { recipe: Recipe }) => {
   );
 });
 
-AiHeartButton.displayName = 'AiHeartButton';
+HeartButton.displayName = 'HeartButton';
 
 const RecipeDetailOverlay = React.memo(({ visible, onClose, recipe }: Props) => {
   const backdropOpacity = useSharedValue(0);
@@ -205,7 +205,7 @@ const RecipeDetailOverlay = React.memo(({ visible, onClose, recipe }: Props) => 
                 <View style={styles.titleGroup}>
                   <Text style={styles.title} numberOfLines={2}>{recipe.name}</Text>
                   <Text style={styles.meta}>{recipe.prepTime} dk · {recipe.calories} kcal</Text>
-                  <Text style={styles.meta} numberOfLines={1}>Protein {recipe.protein}g · Karb. {recipe.carbs}g · Yağ {recipe.fat}g</Text>
+                  <Text style={styles.meta} numberOfLines={1}>Protein {Math.round(recipe.protein)}g · Karb. {Math.round(recipe.carbs)}g · Yağ {Math.round(recipe.fat)}g</Text>
                 </View>
                 <View style={styles.actionColumn}>
                   <Pressable
@@ -217,7 +217,7 @@ const RecipeDetailOverlay = React.memo(({ visible, onClose, recipe }: Props) => 
                   >
                     <MaterialCommunityIcons name="close" size={24} color={colors.textMuted} />
                   </Pressable>
-                  <AiHeartButton key={recipe.id} recipe={recipe} />
+                  <HeartButton key={recipe.id} recipe={recipe} />
                 </View>
               </View>
 
