@@ -1,14 +1,15 @@
 import React, { useCallback } from 'react';
-import { Pressable, ViewStyle, PressableProps } from 'react-native';
+import { Pressable, StyleProp, ViewStyle, PressableProps } from 'react-native';
 import Animated, {
+  AnimatedStyle,
   useSharedValue,
   useAnimatedStyle,
   withSpring,
 } from 'react-native-reanimated';
 
-interface Props extends PressableProps {
+interface Props extends Omit<PressableProps, 'style'> {
   children: React.ReactNode;
-  style?: ViewStyle | ViewStyle[];
+  style?: StyleProp<AnimatedStyle<ViewStyle>>;
   scaleValue?: number;
 }
 

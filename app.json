@@ -22,7 +22,11 @@
     "plugins": [
       "expo-router",
       "expo-camera",
-      "expo-sqlite"
+      "expo-sqlite",
+      "expo-asset",
+      "expo-font",
+      "expo-splash-screen",
+      "expo-status-bar"
     ]
   }
 }
