@@ -1,6 +1,6 @@
 # RecipeAI
 
-A mobile app for discovering recipes and tracking calorie intake. Browse curated recipe collections, search for meal ideas using an AI-powered text input, and analyze the calorie content of your food by taking a photo.
+A mobile app for discovering recipes and tracking calorie intake. Browse curated recipe collections, get recipe ideas from Google Gemini by typing your ingredients, and estimate the calories in your food from a photo. The app's interface is in Turkish.
 
 Built with Expo SDK 58 and React Native 0.88.
 
@@ -37,16 +37,25 @@ Built with Expo SDK 58 and React Native 0.88.
 
 **Requirements**
 
-- Node.js 18 or later
-- Expo CLI (`npm install -g expo-cli`)
-- Expo Go app on your phone, or an iOS/Android simulator
+- Node.js 22.13+ (22.x), 24.3+ (24.x), or 26+
+- Expo Go with SDK 58 support, a development build, or an iOS/Android simulator
+- A Google Gemini API key for recipe suggestions and calorie analysis
 
 **Install dependencies**
 
 ```bash
-cd recipeAI
-npm install --legacy-peer-deps
+npm install
 ```
+
+**Add your API key**
+
+Create a `.env` file in the project root:
+
+```
+EXPO_PUBLIC_GEMINI_API_KEY=your_key_here
+```
+
+`EXPO_PUBLIC_` values are bundled into the app and can be extracted from it. Move the Gemini calls behind a server before a public release.
 
 **Start the development server**
 
@@ -54,7 +63,7 @@ npm install --legacy-peer-deps
 npx expo start --clear
 ```
 
-Then press `i` for iOS simulator, `a` for Android, or scan the QR code with Expo Go.
+Then press `i` for the iOS simulator, `a` for Android, or scan the QR code with Expo Go.
 
 ---
 
@@ -62,57 +71,19 @@ Then press `i` for iOS simulator, `a` for Android, or scan the QR code with Expo
 
 ```
 recipeAI/
-├── app/
-│   ├── _layout.tsx              # Root layout — fonts, splash screen, providers
-│   └── (tabs)/
-│       ├── _layout.tsx          # Tab navigator
-│       ├── index.tsx            # Home screen
-│       ├── recipes.tsx          # Recipes screen
-│       └── settings.tsx         # Settings screen (placeholder)
-├── components/
-│   ├── calorie/
-│   │   ├── TotalCaloriesHeader.tsx
-│   │   ├── CalorieBreakdownList.tsx
-│   │   └── NutrientCard.tsx
-│   ├── home/
-│   │   ├── FilterChip.tsx
-│   │   ├── FilterChipRow.tsx
-│   │   ├── RecipeSearchBox.tsx
-│   │   ├── CameraCapture.tsx
-│   │   ├── LoadingAnalysis.tsx
-│   │   └── CalorieResultCard.tsx
-│   ├── recipes/
-│   │   ├── WidgetCard.tsx
-│   │   ├── ExpandedOverlay.tsx
-│   │   ├── RecipeListItem.tsx
-│   │   └── FavoriteButton.tsx
-│   ├── navigation/
-│   │   └── CustomBottomTab.tsx
-│   └── shared/
-│       ├── AnimatedPressable.tsx
-│       └── GlassContainer.tsx
-├── constants/
-│   ├── colors.ts
-│   ├── typography.ts
-│   ├── spacing.ts
-│   └── shadows.ts
-├── data/
-│   └── mockRecipes.ts
-├── hooks/
-│   └── useFavorites.ts
-├── services/
-│   ├── mockLLMService.ts
-│   ├── mockCameraService.ts
-│   └── mockCalorieService.ts
-├── store/
-│   ├── favoritesStore.ts
-│   └── calorieStore.ts
-├── types/
-│   ├── recipe.ts
-│   └── calorie.ts
-└── utils/
-    └── delay.ts
+├── app/             # Screens and layouts (expo-router)
+├── components/      # UI: home, recipes, calorie, navigation, shared
+├── constants/       # Colors, spacing, typography, shadows
+├── data/            # Bundled SQLite database and fallback recipes
+├── hooks/           # useFavorites
+├── recipesai_db/    # Source copy of the database
+├── services/        # Gemini, camera, and SQLite access (services/db)
+├── store/           # Zustand stores: favorites, calories, filters
+├── types/           # Shared TypeScript types
+└── utils/           # Helpers
 ```
+
+See [AGENTS.md](AGENTS.md) for architecture, coding rules, and known issues.
 
 ---
 
@@ -120,16 +91,19 @@ recipeAI/
 
 | Category | Library |
 |---|---|
-| Framework | Expo SDK 58 |
-| Language | TypeScript 5.9 |
-| Navigation | expo-router v6 (file-based) |
-| Animation | react-native-reanimated v4 |
-| Gestures | react-native-gesture-handler v2 |
-| State management | Zustand v5 |
+| Framework | Expo SDK 58, React Native 0.88, React 19.3 |
+| Language | TypeScript 6.0 |
+| Navigation | expo-router 58 (file-based) |
+| Animation | react-native-reanimated 4.7 |
+| Gestures | react-native-gesture-handler 3.3 |
+| State management | Zustand 5 |
+| Database | expo-sqlite |
+| Storage | @react-native-async-storage/async-storage |
+| AI | Google Gemini 2.5 Flash (REST API) |
+| Camera and gallery | expo-image-picker |
 | Fonts | Playfair Display, DM Sans (expo-google-fonts) |
 | UI effects | expo-blur (glassmorphism) |
 | Icons | @expo/vector-icons |
-| Storage | @react-native-async-storage/async-storage |
 
 ---
 
@@ -137,40 +111,35 @@ recipeAI/
 
 **Recipes screen**
 
-- Three expandable widget cards: Popular, Favorites, and Personalized
-- Tapping a widget opens a glassmorphism overlay panel with a full recipe list
-- Each recipe row shows a color thumbnail, name, description, and a favorite button
-- The overlay can be dismissed by swiping down or tapping the close button
-- Favorite state persists across sessions via AsyncStorage
+- Four expandable widget cards: Popular, Favorites, For You (a random selection), and Quick Recipes
+- Tapping a widget opens an overlay with its recipe list; tapping a recipe opens ingredients, steps, and macros
+- Overlays close by swiping down, tapping outside, or using the close button
+- Recipes are stored in a bundled SQLite database and work offline
+- Favorites, including AI suggestions, persist across sessions
 
 **Home screen**
 
-- Horizontal filter chip row with multi-select (quick, vegan, gluten-free, etc.)
-- AI search box — type ingredients or a meal idea to get a suggestion (mocked)
-- Camera button to photograph food and get a calorie estimate (mocked)
-- Loading animation while analysis runs
-- Calorie result card with:
-  - Large animated calorie count (counts up from zero)
-  - Macro breakdown list with animated progress bars
-  - Protein, carbs, and fat oval cards with staggered pop-in animation
+- Multi-select filter chips (quick, vegan, gluten-free, and more)
+- AI search box: type ingredients or a meal idea to get recipe suggestions from Gemini
+- Take a photo or pick one from the gallery to get a calorie estimate from Gemini
+- Calorie result card with an animated total, macro breakdown bars, and protein, carbs, and fat cards
 
 **Settings screen**
 
-- Placeholder screen, ready for future profile and notification settings
+- Placeholder, ready for future profile, language, and notification settings
 
 **General**
 
-- Custom floating bottom tab bar with glassmorphism effect
-- Spring-based animations throughout, following iOS interaction patterns
-- Full accessibility support — all interactive elements have labels and roles
-- Warm cream color palette with serif display font for a editorial feel
+- Custom floating bottom tab bar with a glassmorphism effect (semi-transparent background on Android)
+- Spring-based animations
+- Warm cream color palette with a serif display font
 
 ---
 
 ## Notes
 
-- All AI and camera features are currently mocked. Replace the files in `services/` to connect real APIs.
-- The project targets the New Architecture (React Native 0.88 default). All dependencies are compatible.
-
+- Recipe suggestions and calorie analysis need an internet connection and a Gemini API key.
+- Calorie and macro values are AI estimates.
+- If the local database cannot be opened, the app falls back to built-in sample recipes.
 
 Made by Demokan Turan and Oğuz Kaan Kaya

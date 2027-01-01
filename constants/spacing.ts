@@ -1,6 +1,6 @@
 /**
  * Spacing scale (4px tabanlı) ve border radius sistemi.
- * Kaynak: PROJECT_SPEC.md → "Köşe Yarıçapları" bölümü
+ * Kaynak: AGENTS.md
  */
 export const spacing = {
   xs: 4,

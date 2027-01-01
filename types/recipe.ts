@@ -1,6 +1,6 @@
 /**
  * Yemek tarifi veri yapısı.
- * Kaynak: PROJECT_SPEC.md → TypeScript Tip Tanımları
+ * Kaynak: AGENTS.md
  */
 export interface Recipe {
   id: string;

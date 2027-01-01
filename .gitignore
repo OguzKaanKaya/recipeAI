@@ -50,3 +50,6 @@ desktop.ini
 *.swp
 *.swo
 .env
+
+# Claude Code (local settings)
+.claude/settings.local.json

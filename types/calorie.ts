@@ -1,6 +1,6 @@
 /**
  * Kalori analizi ve besin değerleri ile ilgili tipler.
- * Kaynak: PROJECT_SPEC.md → TypeScript Tip Tanımları
+ * Kaynak: AGENTS.md
  */
 
 export interface CalorieBreakdown {

@@ -1,0 +1,238 @@
+# AGENTS.md — RecipeAI
+
+This is the project's single technical document. If it conflicts with the code, **the code is right**; fix this file.
+Update the relevant section whenever you change behavior, architecture, or versions. Don't keep a history log here; git does that.
+
+## 1. Purpose
+
+A mobile app (iOS and Android) with a Turkish interface:
+
+- **Recipes (Tarifler):** Shows recipes from a local database in four widgets: Popüler (Popular), Favoriler (Favorites), Sana Özel (For You), Hızlı Tarifler (Quick Recipes).
+- **Home (Ana Sayfa):** The user types ingredients or a request, picks filters, and gets 3 recipe suggestions from Gemini.
+- **Calorie analysis:** The user takes a photo or picks one from the gallery; Gemini returns a calorie and macro estimate.
+- **Settings (Ayarlar):** An empty placeholder for now ("Yakında...").
+
+There are no user accounts, no backend, and no cloud sync.
+
+## 2. Technology and versions
+
+Source: `package.json`
+
+| Area | Package | Version |
+|---|---|---|
+| Framework | expo | ^58.0.0 |
+| | react-native / react | 0.88.2 / 19.3.0 |
+| Language | typescript (`strict`) | ~6.0.3 |
+| Navigation | expo-router (file-based) | ~58.1.2 |
+| Animation | react-native-reanimated / react-native-worklets | 4.7.1 / 0.13.3 |
+| Gestures | react-native-gesture-handler | ~3.3.0 |
+| State | zustand | ^5.0.12 |
+| Persistent storage | @react-native-async-storage/async-storage | 2.2.0 |
+| Database | expo-sqlite | ~58.0.20 |
+| Files / assets | expo-file-system / expo-asset | ~58.0.18 / ~58.0.21 |
+| Camera and gallery | expo-image-picker | ~58.0.10 |
+| Blur / haptics | expo-blur / expo-haptics | ~58.0.7 / ~58.0.8 |
+| Icons | @expo/vector-icons | ^15.0.3 |
+| Fonts | @expo-google-fonts/playfair-display, dm-sans | ^0.2.3 |
+
+- AI: Gemini `gemini-2.5-flash`, called with plain `fetch`. No SDK.
+- ESLint and automated tests are not set up.
+
+## 3. Folder structure
+
+| Path | Contents |
+|---|---|
+| `app/` | Root layout (`_layout.tsx`): fonts, splash screen, providers |
+| `app/(tabs)/` | Tab layout and three screens: `recipes`, `index` (Home), `settings` |
+| `components/home/` | Filters, AI search box, camera, loading screen, calorie result card |
+| `components/calorie/` | Calorie counter, macro breakdown bars, macro cards |
+| `components/recipes/` | Widget card, list and detail overlays, list row, favorite button |
+| `components/navigation/` | Custom floating tab bar |
+| `components/shared/` | `AnimatedPressable` and `GlassContainer` |
+| `constants/` | Color, spacing/radius, typography, and shadow constants |
+| `services/` | Gemini and camera services; unused `mock*Service.ts` files |
+| `services/db/` | SQLite setup (`database.ts`) and all recipe queries (`recipeRepository.ts`) |
+| `store/` | Zustand stores: favorites, calories, filters |
+| `hooks/` | `useFavorites`: access layer for the favorites store |
+| `types/` | `Recipe`, `LLMResponse`, `CalorieResult`, and shared types |
+| `data/` | The bundled `recipes.db` and the fallback `mockRecipes.ts` |
+| `recipesai_db/` | Source copy of the database, edited in DataGrip |
+| `utils/` | `delay`; only used by the mock services |
+| `assets/` | README screenshots; not used by the app |
+
+## 4. Data flow
+
+### SQLite (recipes)
+1. On first launch, `services/db/database.ts` copies `data/recipes.db` to the device's `SQLite/` folder. If the file already exists, it is **not** copied.
+2. If `schema_meta` has no `version` row, the database is treated as invalid and `null` is returned.
+3. The connection is a singleton; later calls get the same result.
+4. Screens only call functions from `services/db/recipeRepository.ts`.
+5. Tags, ingredients, and steps are added with three parallel `IN` queries (no N+1).
+
+Tables: `recipes`, `recipe_tags`, `recipe_ingredients`, `recipe_steps`, `schema_meta`, `recipes_fts` (FTS5).
+Contents: 8 recipes, all in the `yemek` (food) category.
+
+Widget sources (`app/(tabs)/recipes.tsx`):
+- **Popüler:** `getPopularRecipes(20)`
+- **Sana Özel:** `getRandomRecipes(5)`; random, not personalized
+- **Hızlı Tarifler:** `getQuickRecipes(20)`; recipes that take 20 minutes or less
+- **Favoriler:** `getRecipesByIds(favorites)` combined with `savedAiRecipes`
+
+### Mock fallback
+If the database **cannot be opened**, the repository silently falls back to `data/mockRecipes.ts`.
+**Query errors** after the database has opened do not fall back to mock data. The only exception is `searchRecipes`, which tries `LIKE` if FTS5 fails.
+Gemini has no mock fallback; it throws an error message.
+
+### Zustand and AsyncStorage
+| Store | Contents | Persistent? |
+|---|---|---|
+| `store/favoritesStore.ts` | `favorites` (list of IDs), `savedAiRecipes` (full recipes) | Yes, AsyncStorage key `favorites-storage` |
+| `store/calorieStore.ts` | Analysis result, loading and error state | No |
+| `store/filterStore.ts` | Selected filter labels | No |
+
+### Gemini (`services/geminiService.ts`)
+- **Recipe suggestions:** `RecipeSearchBox` → `suggestRecipes(text, filters)`. Filter labels go into the prompt as they are; they are not used in database queries.
+- **Calories:** `CameraCapture` → `cameraService` (base64) → `calorieStore.analyzeImage` → `analyzeFood`.
+- `extractJson` pulls the JSON out of the response, and missing fields get default values.
+- Suggestion IDs have the form `ai_<timestamp>_<index>` and do not collide between searches.
+- The key is the `EXPO_PUBLIC_GEMINI_API_KEY` variable in `.env`.
+
+## 5. Setup and commands
+
+Requirements:
+- Node.js 22.13+ (22.x), 24.3+ (24.x), or 26+
+- Expo Go with SDK 58 support, or a development build
+- macOS and Xcode for local iOS builds
+
+| Command | Purpose |
+|---|---|
+| `npm install` | Installs dependencies |
+| `npx expo start --clear` | Starts the dev server with a clean cache |
+| `npm run android` / `npm run ios` | Runs a local native build |
+| `npx tsc --noEmit` | Type check |
+| `npx expo-doctor@latest` | Checks dependencies and configuration |
+| `npx expo install <package>` | Adds an SDK-compatible package |
+
+- Create a `.env` file in the project root with `EXPO_PUBLIC_GEMINI_API_KEY=...`. It is not committed to git.
+- `android/` and `ios/` are generated and not committed. Change native settings through `app.json`.
+- `overrides.react-dom` in `package.json` prevents an npm React version conflict; don't remove it.
+- If npm reports `ERESOLVE` during an SDK upgrade, delete `node_modules` and `package-lock.json`, then run `npm install`. Don't use `--legacy-peer-deps`.
+
+### Updating the database
+1. Edit `recipesai_db/recipeai.db`.
+2. Run a WAL checkpoint; otherwise the latest changes stay in the `-wal` file.
+3. Copy the file over `data/recipes.db`. The `version` row in `schema_meta` must be present.
+4. Delete and reinstall the app on the device (see Known issues, item 2).
+
+The `db` asset extension in `metro.config.js` is required for the file to be bundled.
+
+## 6. Coding rules
+
+Existing code has some exceptions. These rules apply to new and changed code; don't do bulk refactors just to satisfy them.
+
+**General**
+- Make the smallest change that works. Don't change behavior or design unless asked.
+- Interface text and errors shown to the user are in Turkish.
+- `npx tsc --noEmit` must pass when you finish.
+
+**TypeScript and React**
+- Each component has its own file, with a `Props` interface and `StyleSheet.create` at the end of the file.
+- Wrap list items in `React.memo`, and give every `React.memo` component a `displayName`.
+- Use `useCallback` for event handlers, with complete dependency lists.
+- Don't use `any`. Add short JSDoc to complex functions.
+- Keep the existing relative import style. The `@/` alias is defined but not used.
+
+**Styling**
+- Color, spacing, radius, font, and shadow values come from `constants/`.
+- Don't write fixed styles inline; only data-driven values (such as a recipe's color) may be inline.
+- Import `SafeAreaView` from `react-native-safe-area-context`, not from `react-native`.
+
+**Data**
+- Components don't access `database.ts` directly; they use the repository.
+- Bind SQL values with `?`; never build SQL by joining strings. Don't run single-row queries in a loop.
+- Access favorites through `hooks/useFavorites.ts`.
+- `Recipe` represents both database and Gemini recipes. When adding a field, update both sources and `mockRecipes.ts` together.
+- Catch service errors and show them on screen. Never write keys in code.
+
+**Accessibility**
+- Every touchable element has a Turkish `accessibilityLabel` and an `accessibilityRole`.
+- Report selected or active state with `accessibilityState`. Use `accessibilityViewIsModal` on modals.
+
+## 7. Architecture and design decisions to keep
+
+### Overlay structure
+- `RecipeDetailOverlay` is rendered **inside the list `<Modal>`** in `ExpandedOverlay`.
+- Don't make it a sibling of the Modal (fragment) or move it to `app/(tabs)/recipes.tsx`; the detail view ends up behind the list.
+- The `selectedRecipe` state stays inside `ExpandedOverlay`. Don't expose an `onRecipePress` prop.
+- `RecipeSearchBox` also opens `RecipeDetailOverlay` for AI suggestions. Don't write a second detail component.
+- The detail view renders nothing when `recipe` is `null`; keep that guard.
+- An open overlay updates when its list changes. Don't remove the syncing `useEffect` in `recipes.tsx`.
+
+### Other decisions
+- The tab order is fixed: Tarifler, Ana Sayfa, Ayarlar.
+- The tab bar uses the types from `expo-router/js-tabs` and the `emitter` / `navigateToTab` props. Don't add `@react-navigation/*`.
+- Android uses a semi-transparent background instead of blur (`GlassContainer`), for performance.
+- AI recipes are stored as full objects because they don't exist in the database.
+- The filter color changes with `withTiming`. `withSpring` overshoots and makes the color flash.
+- The close and heart buttons in the detail header are stacked vertically; side by side, they cut off the "Yağ" (fat) value.
+- There is no "Makrolar" (Macros) heading above the macro cards.
+- The name of the analyzed food is shown in full, never truncated.
+- The camera or gallery opens 350 ms after the bottom sheet starts closing, so the Modal can finish closing.
+- `database.ts` uses `expo-file-system/legacy` for `documentDirectory`.
+- Visual language: warm cream background, serif headings (Playfair Display), DM Sans body text, glass-effect cards.
+
+### Animation constants
+Don't change these without an explicit request.
+
+| Animation | Value | File |
+|---|---|---|
+| Overlay spring | mass 0.7, damping 18, stiffness 180 | both overlays |
+| Overlay backdrop | 300 ms, ease-out quad | both overlays |
+| Overlay content | translateY 60→0, 50 ms delay | both overlays |
+| List stagger | 150 ms + 50 ms per item | both overlays |
+| Swipe to close | translationY > 100 or velocityY > 500 | both overlays |
+| Overlay close | 200 ms | both overlays |
+| Favorite heart | 1→1.4→1; mass 0.3, damping 8 | `FavoriteButton`, `RecipeDetailOverlay` |
+| Press effect | 0.96 scale; mass 0.3, damping 10, stiffness 300 | `AnimatedPressable` |
+| Active tab | 1.15 scale, 4 px dot | `CustomBottomTab` |
+| Filter color | 200 ms | `FilterChip` |
+| Bottom sheet | mass 0.6, damping 18, stiffness 200; closes in 220 ms | `CameraCapture` |
+| Calorie counter | 800 ms, ease-out cubic | `TotalCaloriesHeader` |
+| Breakdown bars | 800 ms cubic; 100 ms + 150 ms per row | `CalorieBreakdownList` |
+| Macro cards | mass 0.5, damping 12, stiffness 200; 100 ms per card | `NutrientCard` |
+
+## 8. Known issues (in priority order)
+
+**High**
+1. **The Gemini key can be extracted from the app.** `EXPO_PUBLIC_` variables are bundled into it. Move the calls to a server before release. → `services/geminiService.ts`
+2. **New recipes don't reach existing users.** The file isn't copied if one already exists on the device, and `version` is never compared. → `services/db/database.ts`
+3. **Database recipes are saved to the wrong favorites list.** Their ID should go into `favorites`, but a full copy goes into `savedAiRecipes`; if the recipe is updated later, the favorite keeps the old version. → `components/recipes/FavoriteButton.tsx`, `components/recipes/RecipeDetailOverlay.tsx` (`AiHeartButton`)
+4. **Calorie analysis errors are not shown.** The error is written to the store, but no screen reads it. → `store/calorieStore.ts`, `components/home/CameraCapture.tsx`
+
+**Medium**
+
+5. **SDK 58 has not been tested on a real device.** Priorities: swiping overlays closed, the database on first install, the camera, and the Android release build (R8 is on by default).
+6. **The swipe code uses an old API.** `PanGestureHandler` is deprecated, and there is no separate `GestureHandlerRootView` inside the Modals; verify on Android. → `components/recipes/ExpandedOverlay.tsx`, `components/recipes/RecipeDetailOverlay.tsx`
+7. **Query errors are not caught.** The repository calls have no `catch`, so the widget stays empty. → `app/(tabs)/recipes.tsx`
+8. **No message appears if the AI returns an empty list.** → `components/home/RecipeSearchBox.tsx`
+9. **The mock fallback is invisible.** Database errors are swallowed without being logged. → `services/db/database.ts`
+
+**Low**
+
+10. **Large widgets show placeholder text:** "Tarif listesi yakında burada...". → `components/recipes/WidgetCard.tsx`
+11. **Tab buttons have no accessibility label.** → `components/navigation/CustomBottomTab.tsx`
+12. **Raw Gemini responses are logged to the console.** → `services/geminiService.ts`
+13. **Some recipe texts contain stray line breaks.** → `data/recipes.db`
+14. **`npm run build:db` doesn't work;** `data/seed/build-db.js` is not in the repository. → `package.json`
+15. **Unused code:** `services/mock*Service.ts`, `utils/delay.ts`, `types/common.ts`, `clearFilters`, the `initialLayout` prop of `ExpandedOverlay`, and the repository's search, tag, category, single-recipe, all-recipes, and exclusion queries.
+16. **Outdated comments:** `RecipeSearchBox.tsx` mentions `mockLLMService`, the import comment in `ExpandedOverlay.tsx` mentions a fragment, and `mockRecipes.ts` says it is no longer used. None of them match the code.
+
+## 9. Next steps
+
+1. Fix the high-priority issues above.
+2. Test the SDK 58 version on iOS and Android devices.
+3. Build the real Settings screen: profile, language, notifications.
+4. **Decision pending:** a separate `userdata.db` for user interactions (`user_signals` and `recipe_interactions` tables). It is not settled whether this will be built.
+5. A signal-based recommendation engine for "Sana Özel"; depends on item 4.
+6. UX candidate: users can mistake the widget card for the recipe list; a short recipe preview could be added to the card.
+7. Connect the existing search and tag queries to the interface or remove them; add drink recipes.

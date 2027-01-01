@@ -1,6 +1,6 @@
 /**
  * Uygulama genelinde kullanılan tüm renk sabitleri.
- * Kaynak: PROJECT_SPEC.md → "Renk Paleti" bölümü
+ * Kaynak: AGENTS.md
  * Hiçbir bileşen bu dosya dışında raw hex string kullanmaz.
  */
 export const colors = {

@@ -1,6 +1,6 @@
 /**
  * Font ailesi isimleri ve boyut skalası.
- * Kaynak: PROJECT_SPEC.md → "Tipografi" bölümü
+ * Kaynak: AGENTS.md
  * Font yüklemesi: app/_layout.tsx içinde useFonts hook'u ile yapılır.
  */
 export const typography = {

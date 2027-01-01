@@ -1,6 +1,6 @@
 /**
  * Gölge stilleri — iOS shadow + Android elevation birlikte tanımlı.
- * Kaynak: PROJECT_SPEC.md → "Gölge & Derinlik Sistemi" bölümü
+ * Kaynak: AGENTS.md
  */
 import { Platform } from 'react-native';
 
