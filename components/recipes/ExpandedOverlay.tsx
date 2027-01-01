@@ -3,6 +3,7 @@ import {
   StyleSheet,
   View,
   Modal,
+  Platform,
   Text,
   Dimensions,
   Pressable,
@@ -27,6 +28,7 @@ import { spacing, radius } from '../../constants/spacing';
 import { shadows } from '../../constants/shadows';
 import { typography } from '../../constants/typography';
 import { Recipe } from '../../types/recipe';
+import { useStrings } from '../../hooks/useStrings';
 import GlassContainer from '../shared/GlassContainer';
 import RecipeListItem from './RecipeListItem';
 // RecipeDetailOverlay bu bileşen içinde fragment olarak render edilir.
@@ -115,6 +117,7 @@ const ExpandedOverlay = React.memo(({
   onEndReached,
   initialLayout,
 }: Props) => {
+  const s = useStrings();
   const backdropOpacity = useSharedValue(0);
   const contentTranslateY = useSharedValue(60);
   const contentOpacity = useSharedValue(0);
@@ -215,7 +218,7 @@ const ExpandedOverlay = React.memo(({
           style={StyleSheet.absoluteFill}
           onPress={handleClose}
           accessibilityRole="button"
-          accessibilityLabel="Arka plana bas, kapat"
+          accessibilityLabel={s.common.closeBackdrop}
         />
       </Animated.View>
 
@@ -231,7 +234,7 @@ const ExpandedOverlay = React.memo(({
               <View
                 style={styles.handleBar}
                 accessibilityRole="none"
-                accessibilityLabel="Aşağı kaydır, kapat"
+                accessibilityLabel={s.common.swipeToClose}
               />
 
               {/* Header */}
@@ -249,7 +252,7 @@ const ExpandedOverlay = React.memo(({
                   onPress={handleClose}
                   style={styles.closeButton}
                   accessibilityRole="button"
-                  accessibilityLabel={`${title} panelini kapat`}
+                  accessibilityLabel={s.recipes.closeList(title)}
                   hitSlop={8}
                 >
                   <MaterialCommunityIcons name="close" size={24} color={colors.textMuted} />
@@ -264,7 +267,7 @@ const ExpandedOverlay = React.memo(({
                   <ActivityIndicator
                     size="large"
                     color={colors.accent}
-                    accessibilityLabel="Tarifler yükleniyor"
+                    accessibilityLabel={s.recipes.loading}
                   />
                 </View>
               ) : !hasRecipes ? (
@@ -275,7 +278,7 @@ const ExpandedOverlay = React.memo(({
                     color={colors.accent}
                     style={styles.emptyIcon}
                   />
-                  <Text style={styles.emptyText}>{errorMessage ?? 'Henüz favori tarifin yok'}</Text>
+                  <Text style={styles.emptyText}>{errorMessage ?? s.recipes.empty}</Text>
                 </View>
               ) : (
                 <FlatList
@@ -290,7 +293,7 @@ const ExpandedOverlay = React.memo(({
                       <ActivityIndicator
                         style={styles.footer}
                         color={colors.accent}
-                        accessibilityLabel="Diğer tarifler yükleniyor"
+                        accessibilityLabel={s.recipes.loadingMore}
                       />
                     ) : undefined
                   }
@@ -298,7 +301,7 @@ const ExpandedOverlay = React.memo(({
                   showsVerticalScrollIndicator={false}
                   contentContainerStyle={styles.scrollList}
                   accessibilityRole="list"
-                  accessibilityLabel={`${title} tarif listesi`}
+                  accessibilityLabel={s.recipes.listLabel(title)}
                 />
               )}
             </GlassContainer>
@@ -325,7 +328,7 @@ ExpandedOverlay.displayName = 'ExpandedOverlay';
 const styles = StyleSheet.create({
   backdrop: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(0,0,0,0.40)',
+    backgroundColor: colors.backdrop,
   },
   centerContainer: {
     flex: 1,
@@ -342,7 +345,7 @@ const styles = StyleSheet.create({
   glass: {
     flex: 1,
     borderRadius: 28,
-    backgroundColor: 'rgba(250,247,242,0.78)',
+    backgroundColor: Platform.OS === 'android' ? colors.glassBgNoBlur : colors.glassBg,
     borderWidth: 1.5,
     borderColor: 'rgba(255,255,255,0.55)',
   },
@@ -369,7 +372,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   title: {
-    fontFamily: typography.bodyFontBold,
+    fontFamily: typography.displayFont,
     fontSize: typography.heading2,
     color: colors.textPrimary,
   },

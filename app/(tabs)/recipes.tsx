@@ -6,6 +6,7 @@ import { colors } from '../../constants/colors';
 import { spacing, radius } from '../../constants/spacing';
 import { typography } from '../../constants/typography';
 import { Recipe } from '../../types/recipe';
+import { useStrings } from '../../hooks/useStrings';
 import { useFavorites } from '../../hooks/useFavorites';
 import { usePagedRecipes } from '../../hooks/usePagedRecipes';
 import {
@@ -20,13 +21,10 @@ import { ConnectionProblem } from '../../services/apiClient';
 import WidgetCard from '../../components/recipes/WidgetCard';
 import ExpandedOverlay from '../../components/recipes/ExpandedOverlay';
 
-const LOAD_ERROR = 'Tarifler yüklenemedi. Lütfen tekrar deneyin.';
-const PROBLEM_TEXT: Record<ConnectionProblem, string> = {
-  offline: 'Çevrimdışısın, kayıtlı tarifler gösteriliyor.',
-  server: 'Sunucuya ulaşılamıyor, kayıtlı tarifler gösteriliyor.',
-};
+type WidgetKey = 'popular' | 'favorites' | 'forYou' | 'quick';
 
 export default function RecipesScreen() {
+  const s = useStrings();
   const { favorites, savedAiRecipes } = useFavorites();
 
   const [randomRecipes, setRandomRecipes] = useState<Recipe[]>([]);
@@ -113,26 +111,26 @@ export default function RecipesScreen() {
     };
   }, [favorites, savedAiRecipes, attempt, handleLoaded, handleError]);
 
-  const widgetRecipes = useMemo<Record<string, Recipe[]>>(() => ({
-    'Popüler': popular.recipes,
-    'Favoriler': favoriteRecipes,
-    'Sana Özel': randomRecipes,
-    'Hızlı Tarifler': quick.recipes,
+  const widgetRecipes = useMemo<Record<WidgetKey, Recipe[]>>(() => ({
+    popular: popular.recipes,
+    favorites: favoriteRecipes,
+    forYou: randomRecipes,
+    quick: quick.recipes,
   }), [popular.recipes, favoriteRecipes, randomRecipes, quick.recipes]);
 
-  const widgetLoading: Record<string, boolean> = {
-    'Popüler': popular.loading,
-    'Favoriler': favoritesLoading,
-    'Sana Özel': randomLoading,
-    'Hızlı Tarifler': quick.loading,
+  const widgetLoading: Record<WidgetKey, boolean> = {
+    popular: popular.loading,
+    favorites: favoritesLoading,
+    forYou: randomLoading,
+    quick: quick.loading,
   };
-  const widgetLoadNext: Record<string, (() => void) | undefined> = {
-    'Popüler': popular.loadNext,
-    'Hızlı Tarifler': quick.loadNext,
+  const widgetLoadNext: Partial<Record<WidgetKey, () => void>> = {
+    popular: popular.loadNext,
+    quick: quick.loadNext,
   };
 
   const [expandedWidget, setExpandedWidget] = useState<{
-    title: string;
+    key: WidgetKey;
     icon: keyof typeof MaterialCommunityIcons.glyphMap;
     layout: LayoutRectangle;
     recipes: Recipe[];
@@ -142,19 +140,18 @@ export default function RecipesScreen() {
   useEffect(() => {
     setExpandedWidget(prev => {
       if (!prev) return null;
-      const updated = widgetRecipes[prev.title];
-      return updated ? { ...prev, recipes: updated } : prev;
+      return { ...prev, recipes: widgetRecipes[prev.key] };
     });
   }, [widgetRecipes]);
 
   const handleExpand = useCallback(
     (
-      title: string,
+      key: WidgetKey,
       icon: keyof typeof MaterialCommunityIcons.glyphMap,
       layout: LayoutRectangle,
       recipes: Recipe[],
     ) => {
-      setExpandedWidget({ title, icon, layout, recipes });
+      setExpandedWidget({ key, icon, layout, recipes });
     },
     []
   );
@@ -167,7 +164,7 @@ export default function RecipesScreen() {
     <SafeAreaView
       style={styles.safeArea}
       accessibilityRole="none"
-      accessibilityLabel="Tarifler ekranı"
+      accessibilityLabel={s.recipes.title}
     >
       <ScrollView
         contentContainerStyle={styles.scrollContent}
@@ -176,62 +173,62 @@ export default function RecipesScreen() {
         <Text
           style={styles.headerTitle}
           accessibilityRole="header"
-          accessibilityLabel="Tarifler"
+          accessibilityLabel={s.recipes.title}
         >
-          Tarifler
+          {s.recipes.title}
         </Text>
 
         {(loadFailed || problem) && (
           <View style={styles.errorBox} accessibilityRole="alert">
             <Text style={styles.errorText}>
-              {loadFailed || !problem ? LOAD_ERROR : PROBLEM_TEXT[problem]}
+              {loadFailed || !problem ? s.recipes.loadError : s.recipes.problems[problem]}
             </Text>
             <Pressable
               onPress={handleRetry}
               hitSlop={8}
               accessibilityRole="button"
-              accessibilityLabel="Tarifleri tekrar yükle"
+              accessibilityLabel={s.recipes.retryLabel}
             >
-              <Text style={styles.retryText}>Tekrar dene</Text>
+              <Text style={styles.retryText}>{s.recipes.retry}</Text>
             </Pressable>
           </View>
         )}
 
         <View style={styles.row}>
           <WidgetCard
-            title="Popüler"
+            title={s.recipes.popular}
             icon="fire"
-            recipes={widgetRecipes['Popüler']}
-            accessibilityLabel="Popüler tarifler"
-            onExpand={(layout, recipes) => handleExpand('Popüler', 'fire', layout, recipes ?? [])}
+            recipes={widgetRecipes.popular}
+            accessibilityLabel={s.recipes.openList(s.recipes.popular)}
+            onExpand={(layout, recipes) => handleExpand('popular', 'fire', layout, recipes ?? [])}
           />
           <WidgetCard
-            title="Favoriler"
+            title={s.recipes.favorites}
             icon="heart"
-            recipes={widgetRecipes['Favoriler']}
-            accessibilityLabel="Favori tarifler"
-            onExpand={(layout, recipes) => handleExpand('Favoriler', 'heart', layout, recipes ?? [])}
+            recipes={widgetRecipes.favorites}
+            accessibilityLabel={s.recipes.openList(s.recipes.favorites)}
+            onExpand={(layout, recipes) => handleExpand('favorites', 'heart', layout, recipes ?? [])}
           />
         </View>
 
         <WidgetCard
-          title="Sana Özel"
+          title={s.recipes.forYou}
           icon="star"
           variant="large"
-          recipes={widgetRecipes['Sana Özel']}
+          recipes={widgetRecipes.forYou}
           style={styles.largeWidget}
-          accessibilityLabel="Sana özel tarifler"
-          onExpand={(layout, recipes) => handleExpand('Sana Özel', 'star', layout, recipes ?? [])}
+          accessibilityLabel={s.recipes.openList(s.recipes.forYou)}
+          onExpand={(layout, recipes) => handleExpand('forYou', 'star', layout, recipes ?? [])}
         />
 
         <WidgetCard
-          title="Hızlı Tarifler"
+          title={s.recipes.quick}
           icon="timer-outline"
           variant="large"
-          recipes={widgetRecipes['Hızlı Tarifler']}
+          recipes={widgetRecipes.quick}
           style={styles.largeWidget}
-          accessibilityLabel="Hızlı hazırlanan tarifler"
-          onExpand={(layout, recipes) => handleExpand('Hızlı Tarifler', 'timer-outline', layout, recipes ?? [])}
+          accessibilityLabel={s.recipes.openList(s.recipes.quick)}
+          onExpand={(layout, recipes) => handleExpand('quick', 'timer-outline', layout, recipes ?? [])}
         />
       </ScrollView>
 
@@ -239,16 +236,16 @@ export default function RecipesScreen() {
         <ExpandedOverlay
           visible={!!expandedWidget}
           onClose={handleClose}
-          title={expandedWidget.title}
+          title={s.recipes[expandedWidget.key]}
           icon={expandedWidget.icon}
           recipes={expandedWidget.recipes}
           errorMessage={
-            loadFailed && (expandedWidget.title !== 'Favoriler' || favorites.length > 0)
-              ? LOAD_ERROR
+            loadFailed && (expandedWidget.key !== 'favorites' || favorites.length > 0)
+              ? s.recipes.loadError
               : undefined
           }
-          loading={widgetLoading[expandedWidget.title]}
-          onEndReached={widgetLoadNext[expandedWidget.title]}
+          loading={widgetLoading[expandedWidget.key]}
+          onEndReached={widgetLoadNext[expandedWidget.key]}
           initialLayout={expandedWidget.layout}
         />
       )}

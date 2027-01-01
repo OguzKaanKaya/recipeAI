@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { CalorieResult } from '../types/calorie';
+import { getStrings } from '../hooks/useStrings';
 import { analyzeFood } from '../services/aiService';
 
 interface CalorieStore {
@@ -31,7 +32,7 @@ export const useCalorieStore = create<CalorieStore>((set) => ({
     } catch (err) {
       set({
         isAnalyzing: false,
-        error: err instanceof Error ? err.message : 'Analiz sırasında bir hata oluştu.',
+        error: err instanceof Error ? err.message : getStrings().analysis.error,
       });
     }
   },

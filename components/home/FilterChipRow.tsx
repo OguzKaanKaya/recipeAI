@@ -2,29 +2,33 @@ import React, { useCallback } from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
 import { spacing } from '../../constants/spacing';
 import FilterChip from './FilterChip';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { useStrings } from '../../hooks/useStrings';
+import { FILTER_IDS, FilterId } from '../../types/settings';
 import { useFilterStore } from '../../store/filterStore';
 
-const CHIPS = [
-  "⚡ 15 dk'da Hazır",
-  "🌾 Gluten-free",
-  "🌿 Vegan",
-  "💪 Yüksek Protein",
-  "🥦 Vejetaryen",
-  "📉 Düşük Kalori",
-  "🍲 Tek Tencere",
-  "🍰 Tatlı"
-];
+const ICONS: Record<FilterId, keyof typeof MaterialCommunityIcons.glyphMap> = {
+  quick: 'lightning-bolt-outline',
+  glutenFree: 'barley-off',
+  vegan: 'leaf',
+  highProtein: 'arm-flex-outline',
+  vegetarian: 'sprout-outline',
+  lowCalorie: 'trending-down',
+  onePot: 'pot-steam-outline',
+  dessert: 'cupcake',
+};
 
 /**
  * Yatay kaydırılabilir filtre chip satırı.
  * Çoklu seçimi destekler.
  */
 const FilterChipRow = React.memo(() => {
+  const s = useStrings();
   const selectedFilters = useFilterStore((state) => state.selectedFilters);
   const toggleFilter = useFilterStore((state) => state.toggleFilter);
 
-  const handlePress = useCallback((label: string) => {
-    toggleFilter(label);
+  const handlePress = useCallback((id: FilterId) => {
+    toggleFilter(id);
   }, [toggleFilter]);
 
   return (
@@ -33,11 +37,13 @@ const FilterChipRow = React.memo(() => {
       showsHorizontalScrollIndicator={false}
       contentContainerStyle={styles.container}
     >
-      {CHIPS.map((chip) => (
+      {FILTER_IDS.map((id) => (
         <FilterChip
-          key={chip}
-          label={chip}
-          selected={selectedFilters.includes(chip)}
+          key={id}
+          id={id}
+          label={s.filters[id]}
+          icon={ICONS[id]}
+          selected={selectedFilters.includes(id)}
           onPress={handlePress}
         />
       ))}

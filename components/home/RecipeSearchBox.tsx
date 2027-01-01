@@ -8,10 +8,11 @@ import { typography } from '../../constants/typography';
 import { shadows } from '../../constants/shadows';
 import { suggestRecipes } from '../../services/aiService';
 import { useFilterStore } from '../../store/filterStore';
+import { useStrings } from '../../hooks/useStrings';
 import { LLMResponse, Recipe } from '../../types/recipe';
 import AnimatedPressable from '../shared/AnimatedPressable';
-import GlassContainer from '../shared/GlassContainer';
 import RecipeDetailOverlay from '../recipes/RecipeDetailOverlay';
+import RecipeImage from '../recipes/RecipeImage';
 import ErrorMessage from './ErrorMessage';
 
 /**
@@ -19,6 +20,7 @@ import ErrorMessage from './ErrorMessage';
  * Kullanıcının girdiği malzemelere göre aiService üzerinden öneri alır.
  */
 const RecipeSearchBox = React.memo(() => {
+  const s = useStrings();
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<LLMResponse | null>(null);
@@ -37,24 +39,24 @@ const RecipeSearchBox = React.memo(() => {
       const response = await suggestRecipes(input, selectedFilters);
       setResult(response);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Bir hata oluştu. Lütfen tekrar deneyin.');
+      setError(err instanceof Error ? err.message : s.common.retryError);
     } finally {
       setLoading(false);
     }
-  }, [input, loading, selectedFilters]);
+  }, [input, loading, selectedFilters, s]);
 
   return (
     <View style={styles.outerContainer}>
-      <GlassContainer style={styles.container}>
+      <View style={styles.container}>
         <TextInput
           style={styles.input}
-          placeholder="Malzemelerini yaz..."
+          placeholder={s.home.placeholder}
           placeholderTextColor={colors.textMuted}
           multiline
           value={input}
           onChangeText={setInput}
-          accessibilityLabel="Tarif veya malzeme ara"
-          accessibilityHint="Malzemelerini yaz, ardından gönder butonuna bas"
+          accessibilityLabel={s.home.inputLabel}
+          accessibilityHint={s.home.inputHint}
           accessibilityRole="search"
         />
         
@@ -66,14 +68,14 @@ const RecipeSearchBox = React.memo(() => {
               onPress={handleSearch}
               disabled={!input.trim()}
               style={styles.sendButton}
-              accessibilityLabel="Tarif ara"
-              accessibilityHint="Yapay zeka ile tarif önerisi al"
+              accessibilityLabel={s.home.searchLabel}
+              accessibilityHint={s.home.searchHint}
             >
-              <Feather name="arrow-right" size={20} color="#FFFFFF" />
+              <Feather name="arrow-right" size={20} color={colors.onAccent} />
             </AnimatedPressable>
           )}
         </View>
-      </GlassContainer>
+      </View>
 
       {result && result.recipes.length > 0 && (
         <Animated.View
@@ -81,20 +83,24 @@ const RecipeSearchBox = React.memo(() => {
           layout={Layout.springify()}
           style={styles.resultContainer}
         >
-          <Text style={styles.resultTitle}>Önerilen Tarifler ✨</Text>
+          <Text style={styles.resultTitle}>{s.home.suggestions}</Text>
           {result.recipes.map((recipe) => (
             <AnimatedPressable
               key={recipe.id}
               onPress={() => setSelectedRecipe(recipe)}
               style={styles.recipeRow}
-              accessibilityLabel={`${recipe.name} tarifinin detayını aç`}
+              accessibilityLabel={s.home.openRecipe(recipe.name)}
               accessibilityRole="button"
             >
-              <View style={[styles.recipeDot, { backgroundColor: recipe.thumbnail }]} />
-              <Text style={styles.resultText}>{recipe.name}</Text>
+              <RecipeImage recipe={recipe} style={styles.recipeThumb} iconSize={20} />
+              <View style={styles.recipeTextGroup}>
+                <Text style={styles.recipeName} numberOfLines={2}>{recipe.name}</Text>
+                <Text style={styles.recipeMeta}>{s.common.minutes(recipe.prepTime)} · {recipe.calories} kcal</Text>
+              </View>
               <Feather name="chevron-right" size={16} color={colors.textMuted} />
             </AnimatedPressable>
           ))}
+          <Text style={styles.allergyWarning}>{s.home.allergyWarning}</Text>
         </Animated.View>
       )}
 
@@ -141,15 +147,15 @@ const styles = StyleSheet.create({
     backgroundColor: colors.accent,
     width: 36,
     height: 36,
-    borderRadius: 12,
+    borderRadius: 18,
     justifyContent: 'center',
     alignItems: 'center',
     ...shadows.soft,
   },
   resultContainer: {
     marginTop: spacing.md,
-    backgroundColor: '#FFFFFF',
-    borderRadius: radius.md,
+    backgroundColor: colors.cardBg,
+    borderRadius: radius.lg,
     padding: spacing.lg,
     borderWidth: 1,
     borderColor: colors.borderSubtle,
@@ -164,21 +170,32 @@ const styles = StyleSheet.create({
   recipeRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
-    paddingVertical: spacing.xs,
+    gap: spacing.md,
+    paddingVertical: spacing.sm,
   },
-  recipeDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    flexShrink: 0,
+  recipeThumb: {
+    width: 46,
+    height: 46,
+    borderRadius: 14,
   },
-  resultText: {
-    fontFamily: typography.bodyFont,
-    fontSize: typography.caption,
-    color: colors.textSecondary,
-    lineHeight: typography.caption * 1.4,
+  recipeTextGroup: {
     flex: 1,
+  },
+  recipeName: {
+    fontFamily: typography.bodyFontMedium,
+    fontSize: typography.bodySmall,
+    color: colors.textPrimary,
+  },
+  recipeMeta: {
+    fontFamily: typography.bodyFont,
+    fontSize: typography.label,
+    color: colors.textMuted,
+  },
+  allergyWarning: {
+    marginTop: spacing.sm,
+    fontFamily: typography.bodyFontMedium,
+    fontSize: typography.label,
+    color: colors.textPrimary,
   },
 });
 
