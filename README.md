@@ -2,7 +2,7 @@
 
 A mobile app for discovering recipes and tracking calorie intake. Browse curated recipe collections, search for meal ideas using an AI-powered text input, and analyze the calorie content of your food by taking a photo.
 
-Built with Expo SDK 54 and React Native 0.81.
+Built with Expo SDK 58 and React Native 0.88.
 
 ---
 
@@ -120,7 +120,7 @@ recipeAI/
 
 | Category | Library |
 |---|---|
-| Framework | Expo SDK 54 |
+| Framework | Expo SDK 58 |
 | Language | TypeScript 5.9 |
 | Navigation | expo-router v6 (file-based) |
 | Animation | react-native-reanimated v4 |
@@ -170,7 +170,7 @@ recipeAI/
 ## Notes
 
 - All AI and camera features are currently mocked. Replace the files in `services/` to connect real APIs.
-- The project targets the New Architecture (React Native 0.81 default). All dependencies are compatible.
+- The project targets the New Architecture (React Native 0.88 default). All dependencies are compatible.
 
 
 Made by Demokan Turan and Oğuz Kaan Kaya
