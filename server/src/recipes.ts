@@ -6,7 +6,7 @@ export const PAGE_SIZE = 20;
 export type Category = 'yemek' | 'icecek';
 export type Sort = 'popular' | 'quick';
 
-/** Same shape as `Recipe` in the app (types/recipe.ts), plus `imageUrl`. */
+/** `Recipe` in the app (types/recipe.ts) plus the fields from `servings` on. */
 export interface Recipe {
   id: string;
   name: string;
@@ -21,6 +21,15 @@ export interface Recipe {
   ingredients: string[];
   steps: string[];
   category: Category;
+  /** Nutrition values are per serving; ingredients are for all servings. */
+  servings: number;
+  /** Turkish name, such as "Yunan". */
+  cuisine: string;
+  /** Allergens and other notable contents, such as "gluten". */
+  contains: string[];
+  originalName: string | null;
+  source: string;
+  sourceUrl: string | null;
   /** Path on this server, or null when the recipe has no image. */
   imageUrl: string | null;
 }
@@ -46,8 +55,11 @@ type RecipeRow = Omit<Recipe, 'imageUrl'> & { imageKey: string | null };
 
 const SELECT_RECIPE = `
   SELECT r.id, r.name, r.description, r.calories, r.prep_time AS "prepTime",
-         r.protein, r.carbs, r.fat, r.thumbnail, r.category, r.image_key AS "imageKey",
+         r.protein, r.carbs, r.fat, r.thumbnail, r.category, r.servings, r.cuisine,
+         r.original_name AS "originalName", r.source, r.source_url AS "sourceUrl",
+         r.image_key AS "imageKey",
          ARRAY(SELECT tag FROM recipe_tags WHERE recipe_id = r.id ORDER BY tag COLLATE "C") AS tags,
+         ARRAY(SELECT item FROM recipe_contains WHERE recipe_id = r.id ORDER BY item COLLATE "C") AS contains,
          ARRAY(SELECT text FROM recipe_ingredients WHERE recipe_id = r.id ORDER BY position) AS ingredients,
          ARRAY(SELECT text FROM recipe_steps WHERE recipe_id = r.id ORDER BY position) AS steps
   FROM recipes r`;

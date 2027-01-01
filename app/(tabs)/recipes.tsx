@@ -1,9 +1,9 @@
 import React, { useState, useCallback, useEffect } from 'react';
-import { StyleSheet, Text, View, ScrollView, LayoutRectangle } from 'react-native';
+import { StyleSheet, Text, View, ScrollView, LayoutRectangle, Pressable } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { colors } from '../../constants/colors';
-import { spacing } from '../../constants/spacing';
+import { spacing, radius } from '../../constants/spacing';
 import { typography } from '../../constants/typography';
 import { Recipe } from '../../types/recipe';
 import { useFavorites } from '../../hooks/useFavorites';
@@ -16,6 +16,8 @@ import {
 import WidgetCard from '../../components/recipes/WidgetCard';
 import ExpandedOverlay from '../../components/recipes/ExpandedOverlay';
 
+const LOAD_ERROR = 'Tarifler yüklenemedi. Lütfen tekrar deneyin.';
+
 export default function RecipesScreen() {
   const { favorites, savedAiRecipes } = useFavorites();
 
@@ -26,23 +28,40 @@ export default function RecipesScreen() {
     'Hızlı Tarifler': [],
   });
 
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+
+  const handleRetry = useCallback(() => {
+    setLoadFailed(false);
+    setAttempt(prev => prev + 1);
+  }, []);
+
   useEffect(() => {
+    const handleError = (err: unknown) => {
+      console.error('[recipes] Lists could not be loaded:', err);
+      setLoadFailed(true);
+    };
     getPopularRecipes(20).then(popular =>
       setWidgetRecipes(prev => ({ ...prev, 'Popüler': popular }))
-    );
+    ).catch(handleError);
     getRandomRecipes(5).then(random =>
       setWidgetRecipes(prev => ({ ...prev, 'Sana Özel': random }))
-    );
-    getQuickRecipes(20).then(quick =>
+    ).catch(handleError);
+    getQuickRecipes(20, 20).then(quick =>
       setWidgetRecipes(prev => ({ ...prev, 'Hızlı Tarifler': quick }))
-    );
-  }, []);
+    ).catch(handleError);
+  }, [attempt]);
 
   useEffect(() => {
     getRecipesByIds(favorites).then(dbFavs =>
       setWidgetRecipes(prev => ({ ...prev, 'Favoriler': [...dbFavs, ...savedAiRecipes] }))
-    );
-  }, [favorites, savedAiRecipes]);
+    ).catch((err: unknown) => {
+      console.error('[recipes] Favorites could not be loaded:', err);
+      setLoadFailed(true);
+      // AI recipes don't need the database, so they stay visible.
+      setWidgetRecipes(prev => ({ ...prev, 'Favoriler': savedAiRecipes }));
+    });
+  }, [favorites, savedAiRecipes, attempt]);
 
   const [expandedWidget, setExpandedWidget] = useState<{
     title: string;
@@ -94,6 +113,20 @@ export default function RecipesScreen() {
           Tarifler
         </Text>
 
+        {loadFailed && (
+          <View style={styles.errorBox} accessibilityRole="alert">
+            <Text style={styles.errorText}>{LOAD_ERROR}</Text>
+            <Pressable
+              onPress={handleRetry}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="Tarifleri tekrar yükle"
+            >
+              <Text style={styles.retryText}>Tekrar dene</Text>
+            </Pressable>
+          </View>
+        )}
+
         <View style={styles.row}>
           <WidgetCard
             title="Popüler"
@@ -139,6 +172,11 @@ export default function RecipesScreen() {
           title={expandedWidget.title}
           icon={expandedWidget.icon}
           recipes={expandedWidget.recipes}
+          errorMessage={
+            loadFailed && (expandedWidget.title !== 'Favoriler' || favorites.length > 0)
+              ? LOAD_ERROR
+              : undefined
+          }
           initialLayout={expandedWidget.layout}
         />
       )}
@@ -160,6 +198,26 @@ const styles = StyleSheet.create({
     fontSize: typography.heading1,
     color: colors.textPrimary,
     marginBottom: spacing.xxl,
+  },
+  errorBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    padding: spacing.lg,
+    marginBottom: spacing.md,
+    borderRadius: radius.md,
+    backgroundColor: colors.cardBg,
+  },
+  errorText: {
+    flex: 1,
+    fontFamily: typography.bodyFont,
+    fontSize: typography.caption,
+    color: colors.textPrimary,
+  },
+  retryText: {
+    fontFamily: typography.bodyFontBold,
+    fontSize: typography.caption,
+    color: colors.accent,
   },
   row: {
     flexDirection: 'row',

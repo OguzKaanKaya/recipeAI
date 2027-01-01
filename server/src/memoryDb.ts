@@ -1,13 +1,11 @@
 import { PGlite } from '@electric-sql/pglite';
 import type { Db } from './db.ts';
-import { importRecipes, readSqliteRecipes } from './importer.ts';
+import { importRecipes } from './importer.ts';
 import { runMigrations } from './migrations.ts';
-import { fileURLToPath } from 'node:url';
+import type { SourceRecipe } from './source.ts';
 
-export const BUNDLED_DB = fileURLToPath(new URL('../../data/recipes.db', import.meta.url));
-
-/** An in-memory Postgres for tests and `npm run dev`, filled with the 8 bundled recipes. */
-export async function createMemoryDb(): Promise<Db> {
+/** An in-memory Postgres for tests and `npm run dev`. */
+export async function createMemoryDb(recipes: SourceRecipe[]): Promise<Db> {
   const pglite = new PGlite();
   const db: Db = {
     query: async <T>(sql: string, params: unknown[] = []) => {
@@ -17,6 +15,6 @@ export async function createMemoryDb(): Promise<Db> {
     exec: (sql) => pglite.exec(sql),
   };
   await runMigrations(db);
-  await importRecipes(db, await readSqliteRecipes(BUNDLED_DB));
+  await importRecipes(db, recipes);
   return db;
 }

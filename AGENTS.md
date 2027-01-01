@@ -46,43 +46,41 @@ Source: `package.json`
 | `components/navigation/` | Custom floating tab bar |
 | `components/shared/` | `AnimatedPressable` and `GlassContainer` |
 | `constants/` | Color, spacing/radius, typography, and shadow constants |
-| `services/` | Gemini and camera services; unused `mock*Service.ts` files |
+| `services/` | Gemini and camera services |
 | `services/db/` | SQLite setup (`database.ts`) and all recipe queries (`recipeRepository.ts`) |
 | `store/` | Zustand stores: favorites, calories, filters |
 | `hooks/` | `useFavorites`: access layer for the favorites store |
 | `types/` | `Recipe`, `LLMResponse`, `CalorieResult`, and shared types |
-| `data/` | The bundled `recipes.db` and the fallback `mockRecipes.ts` |
-| `recipesai_db/` | Source copy of the database, edited in DataGrip |
-| `utils/` | `delay`; only used by the mock services |
+| `data/` | The bundled `recipes.db` (generated; don't edit). `data/full/` holds the source data and images and is not in git |
+| `recipesai_db/` | The old 8-recipe test database; no longer used |
 | `assets/` | README screenshots; not used by the app |
 | `server/` | Recipe API (section 9); has its own `package.json` and is excluded from the root `tsconfig.json` |
 
 ## 4. Data flow
 
 ### SQLite (recipes)
-1. On first launch, `services/db/database.ts` copies `data/recipes.db` to the device's `SQLite/` folder. If the file already exists, it is **not** copied.
-2. If `schema_meta` has no `version` row, the database is treated as invalid and `null` is returned.
+1. `services/db/database.ts` copies `data/recipes.db` to `SQLite/recipes-<file hash>.db` and deletes older copies, so an app update installs new recipes by itself.
+2. If the database can't be opened or `schema_meta` has no `version` row, `getDatabase` logs the error and rejects. The next call tries again.
 3. The connection is a singleton; later calls get the same result.
 4. Screens only call functions from `services/db/recipeRepository.ts`.
 5. Tags, ingredients, and steps are added with three parallel `IN` queries (no N+1).
 
-Tables: `recipes`, `recipe_tags`, `recipe_ingredients`, `recipe_steps`, `schema_meta`, `recipes_fts` (FTS5). Contents: 8 recipes, all in the `yemek` (food) category.
+Tables: `recipes`, `cuisines`, `recipe_tags`, `recipe_contains` (allergens), `recipe_ingredients`, `recipe_steps`, `schema_meta`, `recipes_fts` (FTS5). Contents: 562 recipes from TheMealDB (561 `yemek`, 1 `icecek`). Nutrition values are **per serving**; ingredients are for the whole recipe.
 
 Widget sources (`app/(tabs)/recipes.tsx`):
-- **Popüler:** `getPopularRecipes(20)`
+- **Popüler:** `getPopularRecipes(20)`; `popularity` is 0 for every recipe, so this is ID order for now
 - **Sana Özel:** `getRandomRecipes(5)`; random, not personalized
-- **Hızlı Tarifler:** `getQuickRecipes(20)`; recipes that take 20 minutes or less
-- **Favoriler:** `getRecipesByIds(favorites)` combined with `savedAiRecipes`
+- **Hızlı Tarifler:** `getQuickRecipes(20, 20)`; the 20 quickest recipes that take 20 minutes or less
+- **Favoriler:** `getRecipesByIds(favorites)` combined with `savedAiRecipes`; IDs that no longer exist are skipped
 
-### Mock fallback
-If the database **cannot be opened**, the repository silently falls back to `data/mockRecipes.ts`.
-**Query errors** after the database has opened do not fall back to mock data. The only exception is `searchRecipes`, which tries `LIKE` if FTS5 fails.
-Gemini has no mock fallback; it throws an error message.
+### Errors
+There is no mock data. Repository calls reject on any database error; `recipes.tsx` then shows a message with "Tekrar dene", and empty lists show the error. Saved AI recipes stay visible.
+`searchRecipes` tries `LIKE` if FTS5 fails. Gemini errors are thrown as messages.
 
 ### Zustand and AsyncStorage
 | Store | Contents | Persistent? |
 |---|---|---|
-| `store/favoritesStore.ts` | `favorites` (list of IDs), `savedAiRecipes` (full recipes) | Yes, AsyncStorage key `favorites-storage` |
+| `store/favoritesStore.ts` | `favorites` (IDs of database recipes), `savedAiRecipes` (full AI recipes) | Yes, AsyncStorage key `favorites-storage` |
 | `store/calorieStore.ts` | Analysis result, loading and error state | No |
 | `store/filterStore.ts` | Selected filter labels | No |
 
@@ -112,10 +110,9 @@ Requirements: Node.js 22.13+ (22.x), 24.3+ (24.x), or 26+; Expo Go with SDK 58 s
 - If npm reports `ERESOLVE` during an SDK upgrade, delete `node_modules` and `package-lock.json`, then run `npm install`. Don't use `--legacy-peer-deps`.
 
 ### Updating the database
-1. Edit `recipesai_db/recipeai.db`.
-2. Run a WAL checkpoint; otherwise the latest changes stay in the `-wal` file.
-3. Copy the file over `data/recipes.db` (the `db` asset extension in `metro.config.js` is required for bundling it). The `version` row in `schema_meta` must be present.
-4. Delete and reinstall the app on the device (see Known issues, item 2).
+1. Run `npm run build:db -- ../data/full/recipeAI-tarifler/recipes-world.db` in the project root (needs Node 24 and `npm install` in `server/`). It validates the data, applies `server/src/corrections.ts`, and rewrites `data/recipes.db`.
+2. The `db` asset extension in `metro.config.js` is required for bundling the file.
+3. **Don't commit `data/recipes.db` without the user's approval:** it contains TheMealDB data and the repository is public. Git still has the old 8-recipe file.
 
 ## 6. Coding rules
 
@@ -139,7 +136,7 @@ Existing code has some exceptions. These rules apply to new and changed code; do
 - Components don't access `database.ts` directly; they use the repository.
 - Bind SQL values with `?`; never build SQL by joining strings. Don't run single-row queries in a loop.
 - Access favorites through `hooks/useFavorites.ts`.
-- `Recipe` represents both database and Gemini recipes. When adding a field, update both sources and `mockRecipes.ts` together.
+- `Recipe` represents both database and Gemini recipes. When adding a field, update both sources together.
 - Catch service errors and show them on screen. Never write keys in code.
 ### Accessibility
 - Every touchable element has a Turkish `accessibilityLabel` and an `accessibilityRole`.
@@ -161,10 +158,10 @@ Existing code has some exceptions. These rules apply to new and changed code; do
 - Android uses a semi-transparent background instead of blur (`GlassContainer`), for performance.
 - AI recipes are stored as full objects because they don't exist in the database.
 - The filter color changes with `withTiming`. `withSpring` overshoots and makes the color flash.
-- The close and heart buttons in the detail header are stacked vertically; side by side, they cut off the "Yağ" (fat) value.
+- The close and heart buttons in the detail header are stacked vertically; side by side, they cut off the "Yağ" (fat) value. Macros are rounded there for the same reason.
 - There is no "Makrolar" (Macros) heading above the macro cards. The name of the analyzed food is shown in full, never truncated.
 - The camera or gallery opens 350 ms after the bottom sheet starts closing, so the Modal can finish closing.
-- `database.ts` uses `expo-file-system/legacy` for `documentDirectory`.
+- `database.ts` uses `expo-file-system/legacy` for `documentDirectory` and always passes that folder to `expo-sqlite`; in Expo Go the default folder is different and an empty database would open.
 - Visual language: warm cream background, serif headings (Playfair Display), DM Sans body text, glass-effect cards.
 
 ### Animation constants
@@ -189,49 +186,46 @@ Don't change these without an explicit request.
 
 ## 8. Known issues (in priority order)
 
-Priority: 1–4 high, 5–9 medium, 10–16 low.
+Priority: 1–3 high, 4–7 medium, 8–13 low.
 
 1. **The Gemini key can be extracted from the app.** `EXPO_PUBLIC_` variables are bundled into it. Move the calls to a server before release (planned, section 9). → `services/geminiService.ts`
-2. **New recipes don't reach existing users.** The file isn't copied if one already exists on the device, and `version` is never compared. → `services/db/database.ts`
-3. **Database recipes are saved to the wrong favorites list.** Their ID should go into `favorites`, but a full copy goes into `savedAiRecipes`; if the recipe is updated later, the favorite keeps the old version. → `components/recipes/FavoriteButton.tsx`, `components/recipes/RecipeDetailOverlay.tsx` (`AiHeartButton`)
-4. **Calorie analysis errors are not shown.** The error is written to the store, but no screen reads it. → `store/calorieStore.ts`, `components/home/CameraCapture.tsx`
-5. **SDK 58 has not been tested on a real device.** Priorities: swiping overlays closed, the database on first install, the camera, and the Android release build (R8 is on by default).
-6. **The swipe code uses an old API.** `PanGestureHandler` is deprecated, and there is no separate `GestureHandlerRootView` inside the Modals; verify on Android. → `components/recipes/ExpandedOverlay.tsx`, `components/recipes/RecipeDetailOverlay.tsx`
-7. **Query errors are not caught.** The repository calls have no `catch`, so the widget stays empty. → `app/(tabs)/recipes.tsx`
-8. **No message appears if the AI returns an empty list.** → `components/home/RecipeSearchBox.tsx`
-9. **The mock fallback is invisible.** Database errors are swallowed without being logged. → `services/db/database.ts`
-10. **Large widgets show placeholder text:** "Tarif listesi yakında burada...". → `components/recipes/WidgetCard.tsx`
-11. **Tab buttons have no accessibility label.** → `components/navigation/CustomBottomTab.tsx`
-12. **Raw Gemini responses are logged to the console.** → `services/geminiService.ts`
-13. **Some recipe texts contain stray line breaks.** → `data/recipes.db`
-14. **`npm run build:db` doesn't work;** `data/seed/build-db.js` is not in the repository. → `package.json`
-15. **Unused code:** `services/mock*Service.ts`, `utils/delay.ts`, `types/common.ts`, `clearFilters`, the `initialLayout` prop of `ExpandedOverlay`, and the repository's search, tag, category, single-recipe, all-recipes, and exclusion queries.
-16. **Outdated comments:** `RecipeSearchBox.tsx` mentions `mockLLMService`, the import comment in `ExpandedOverlay.tsx` mentions a fragment, and `mockRecipes.ts` says it is no longer used. None of them match the code.
+2. **TheMealDB terms before release.** Publishing in an app store requires a paid membership, and the source must be credited in the app. Storing the data on our own server is not mentioned in their terms; ask them in writing.
+3. **Calorie analysis errors are not shown.** The error is written to the store, but no screen reads it. → `store/calorieStore.ts`, `components/home/CameraCapture.tsx`
+4. **Swiping down doesn't close the overlays on Android** (seen on an emulator); the X button works. `PanGestureHandler` is deprecated, and there is no `GestureHandlerRootView` inside the Modals. → `components/recipes/ExpandedOverlay.tsx`, `components/recipes/RecipeDetailOverlay.tsx`
+5. **SDK 58 has only been tested in Expo Go on an Android emulator.** Still open: iOS, the camera, and the Android release build (R8 is on by default).
+6. **Servings are not shown,** so per-serving calories next to whole-recipe ingredients can mislead. The data is in the database. → `components/recipes/RecipeDetailOverlay.tsx`
+7. **No message appears if the AI returns an empty list.** → `components/home/RecipeSearchBox.tsx`
+8. **Large widgets show placeholder text:** "Tarif listesi yakında burada...". → `components/recipes/WidgetCard.tsx`
+9. **Tab buttons have no accessibility label.** → `components/navigation/CustomBottomTab.tsx`
+10. **Raw Gemini responses are logged to the console.** → `services/geminiService.ts`
+11. **Three recipes have a single step** (`mealdb-53076`, `mealdb-53236`, `mealdb-53371`), and Şakşuka, Cacık, and Karidesli Tom Yum Çorbası each appear twice.
+12. **Unused code:** `types/common.ts`, `clearFilters`, the `initialLayout` prop of `ExpandedOverlay`, the `better-sqlite3` package, and the repository's search, tag, category, single-recipe, all-recipes, and exclusion queries.
+13. **Outdated comment:** the import comment in `ExpandedOverlay.tsx` mentions a fragment.
 
 ## 9. Planned: Backend (Planlanan: Backend)
 
-**Status: Phase 1 is approved. The Phase 2 code is in `server/`, but it is not deployed and the ~700-recipe database is not imported. Phases 3 and 4 are NOT built.** Sections 1–8 describe the app, which still uses local SQLite and calls Gemini directly.
+**Status: Phase 1 is approved. The Phase 2 code is in `server/`, but it is not deployed and no data is imported. Phases 3 and 4 are NOT built.** Sections 1–8 describe the app, which still uses local SQLite and calls Gemini directly.
 
 ### Structure
 - Railway (Hobby plan), in a `server/` folder in this repository. Images go in a Railway Bucket.
 - Node.js, TypeScript, Hono, Railway Postgres.
 - Check the current Railway documentation before each phase. `railway.json` is no longer supported; settings live in the dashboard.
-- In `server/`: `npm run dev` (in-memory database), `npm test`, `npm run typecheck`, `npm run migrate`, `npm run import -- <file.db> [--dry-run]`.
+- In `server/`: `npm run dev` (in-memory database with `data/recipes.db`), `npm test`, `npm run typecheck`, `npm run migrate`, `npm run import -- <file.db> [--dry-run]`, `npm run upload-images -- <folder> [--dry-run]`.
 ### Phase 1 — Plan
 - Done: the table schema (`server/migrations/`), endpoint list, and migration plan are approved.
 ### Phase 2 — API and database
 - `GET /recipes`: 20 per page; `page`, `q`, `category`, `tag`, `maxPrepTime`, `sort=popular|quick`. `?ids=` fetches up to 100 recipes in order (for favorites).
 - `GET /recipes/:id`, `GET /recipes/random?limit=`, `GET /images/:key` (redirects to a signed Bucket link), `GET /health`.
-- The import updates by ID and never changes the source file. Recipe IDs must not change. `imageUrl` is `null` until there are images.
-- The ~700-recipe file goes in `data/full/` (not in git). Report on its contents and get approval before importing it.
+- The import updates by ID, never changes the source file, and stops if an ID belongs to another recipe. Recipe IDs must not change. Migration 002 deletes the 8 old test recipes.
+- `imageUrl` is `null` until `upload-images` has sent that recipe's JPEG to the Bucket. Don't use TheMealDB's own image links.
 ### Phase 3 — Gemini
 - `POST /ai/suggest` and `POST /ai/analyze`. The key lives only on the server (`GEMINI_API_KEY`).
 - Limits, adjustable through Railway variables: 20 requests per hour per IP, 200 per day in total, 10 MB per request.
 - Use `gemini-3.5-flash-lite`; `gemini-2.5-flash` is retired. The free plan is used for now. **Switch to the paid plan before release:** on the free plan, Google uses submitted content, including photos, to improve its products.
 ### Phase 4 — App
 - Load recipes and send AI requests through the API (`EXPO_PUBLIC_API_URL`).
-- Fix known issue 3 first. Load page by page, with loading, error, and empty states.
-- Offline: show the last loaded recipes, or the bundled 8-recipe `recipes.db` if there are none.
+- Load page by page, with loading, error, and empty states.
+- Offline: show the last loaded recipes, or the bundled `recipes.db` if there are none.
 - Remove `EXPO_PUBLIC_GEMINI_API_KEY`.
 ### Rules
 - Don't break favorites or animations. Favorites stay on the phone for now.
@@ -240,8 +234,8 @@ Priority: 1–4 high, 5–9 medium, 10–16 low.
 
 ## 10. Next steps
 
-1. Finish Phase 2 (deploy, import the ~700 recipes), then build Phases 3 and 4. This covers known issues 1 and 2.
-2. Fix the other high-priority issues (3 and 4), and test the SDK 58 version on iOS and Android devices.
+1. Finish Phase 2 (deploy, import the 562 recipes, upload the images), then build Phases 3 and 4. This covers known issue 1.
+2. Settle the TheMealDB terms (issue 2), fix issues 3 and 4, and test on iOS and Android devices.
 3. Build the real Settings screen: profile, language, notifications.
 4. **Decision pending:** a separate `userdata.db` for user interactions (`user_signals` and `recipe_interactions` tables). It is not settled whether this will be built.
 5. A signal-based recommendation engine for "Sana Özel"; depends on item 4.

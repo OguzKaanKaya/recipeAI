@@ -19,7 +19,7 @@ const RecipeListItem = React.memo(({ recipe, onPress }: Props) => {
       accessibilityRole="button"
       accessibilityLabel={`${recipe.name}, ${recipe.description}, ${recipe.calories} kalori`}
     >
-      {/* Thumbnail Mock */}
+      {/* Thumbnail */}
       <View style={[styles.thumbnail, { backgroundColor: recipe.thumbnail }]} />
 
       {/* Text Group */}
@@ -33,7 +33,7 @@ const RecipeListItem = React.memo(({ recipe, onPress }: Props) => {
       </View>
 
       {/* Action */}
-      <FavoriteButton recipeId={recipe.id} recipe={recipe} />
+      <FavoriteButton recipe={recipe} />
     </Pressable>
   );
 });

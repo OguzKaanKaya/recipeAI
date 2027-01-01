@@ -1,6 +1,5 @@
 import * as SQLite from 'expo-sqlite';
 import { Recipe } from '../../types/recipe';
-import { mockRecipes } from '../../data/mockRecipes';
 import { getDatabase } from './database';
 
 // Flat row shape returned by the `recipes` table
@@ -78,21 +77,11 @@ async function hydrateRecipes(
   }));
 }
 
-function shuffled<T>(arr: T[]): T[] {
-  const a = [...arr];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-}
-
 // ─── Public DAO API ───────────────────────────────────────────────────────────
-// All functions fall back to mockRecipes when the DB is unavailable.
+// All functions reject when the database is unavailable; callers show the error.
 
 export async function getRecipeById(id: string): Promise<Recipe | null> {
   const db = await getDatabase();
-  if (!db) return mockRecipes.find(r => r.id === id) ?? null;
 
   const row = await db.getFirstAsync<RecipeRow>(
     'SELECT * FROM recipes WHERE id = ?',
@@ -103,12 +92,10 @@ export async function getRecipeById(id: string): Promise<Recipe | null> {
   return results[0] ?? null;
 }
 
+/** Returns the recipes in the order of `ids`; IDs that no longer exist are left out. */
 export async function getRecipesByIds(ids: string[]): Promise<Recipe[]> {
+  if (ids.length === 0) return [];
   const db = await getDatabase();
-  if (!db) {
-    const map = new Map(mockRecipes.map(r => [r.id, r]));
-    return ids.flatMap(id => (map.has(id) ? [map.get(id)!] : []));
-  }
 
   const placeholders = ids.map(() => '?').join(',');
   const rows = await db.getAllAsync<RecipeRow>(
@@ -122,11 +109,6 @@ export async function getRecipesByIds(ids: string[]): Promise<Recipe[]> {
 
 export async function getAllRecipes(limit?: number, offset?: number): Promise<Recipe[]> {
   const db = await getDatabase();
-  if (!db) {
-    const start = offset ?? 0;
-    const end = limit !== undefined ? start + limit : undefined;
-    return mockRecipes.slice(start, end);
-  }
 
   const rows = await db.getAllAsync<RecipeRow>(
     'SELECT * FROM recipes LIMIT ? OFFSET ?',
@@ -137,10 +119,9 @@ export async function getAllRecipes(limit?: number, offset?: number): Promise<Re
 
 export async function getPopularRecipes(limit: number): Promise<Recipe[]> {
   const db = await getDatabase();
-  if (!db) return mockRecipes.slice(0, limit);
 
   const rows = await db.getAllAsync<RecipeRow>(
-    'SELECT * FROM recipes ORDER BY popularity DESC LIMIT ?',
+    'SELECT * FROM recipes ORDER BY popularity DESC, id LIMIT ?',
     [limit]
   );
   return hydrateRecipes(db, rows);
@@ -148,10 +129,6 @@ export async function getPopularRecipes(limit: number): Promise<Recipe[]> {
 
 export async function getRecipesByTag(tag: string, limit?: number): Promise<Recipe[]> {
   const db = await getDatabase();
-  if (!db) {
-    const filtered = mockRecipes.filter(r => r.tags.includes(tag));
-    return limit !== undefined ? filtered.slice(0, limit) : filtered;
-  }
 
   const rows = await db.getAllAsync<RecipeRow>(
     `SELECT r.* FROM recipes r
@@ -169,12 +146,6 @@ export async function getRecipesByTags(
   limit?: number
 ): Promise<Recipe[]> {
   const db = await getDatabase();
-  if (!db) {
-    const filtered = mockRecipes.filter(r =>
-      matchAll ? tags.every(t => r.tags.includes(t)) : tags.some(t => r.tags.includes(t))
-    );
-    return limit !== undefined ? filtered.slice(0, limit) : filtered;
-  }
 
   const placeholders = tags.map(() => '?').join(',');
   const rows = matchAll
@@ -202,11 +173,6 @@ export async function getRecipesByCategory(
   limit?: number
 ): Promise<Recipe[]> {
   const db = await getDatabase();
-  if (!db) {
-    // Mock recipes have no category; treat all as 'yemek'
-    const result = category === 'yemek' ? mockRecipes : [];
-    return limit !== undefined ? result.slice(0, limit) : result;
-  }
 
   const rows = await db.getAllAsync<RecipeRow>(
     'SELECT * FROM recipes WHERE category = ? LIMIT ?',
@@ -217,13 +183,9 @@ export async function getRecipesByCategory(
 
 export async function getQuickRecipes(maxPrepTime: number, limit?: number): Promise<Recipe[]> {
   const db = await getDatabase();
-  if (!db) {
-    const filtered = mockRecipes.filter(r => r.prepTime <= maxPrepTime);
-    return limit !== undefined ? filtered.slice(0, limit) : filtered;
-  }
 
   const rows = await db.getAllAsync<RecipeRow>(
-    'SELECT * FROM recipes WHERE prep_time <= ? ORDER BY prep_time ASC LIMIT ?',
+    'SELECT * FROM recipes WHERE prep_time <= ? ORDER BY prep_time ASC, popularity DESC, id LIMIT ?',
     [maxPrepTime, limit ?? -1]
   );
   return hydrateRecipes(db, rows);
@@ -231,13 +193,6 @@ export async function getQuickRecipes(maxPrepTime: number, limit?: number): Prom
 
 export async function searchRecipes(query: string, limit?: number): Promise<Recipe[]> {
   const db = await getDatabase();
-  if (!db) {
-    const q = query.toLowerCase();
-    const filtered = mockRecipes.filter(
-      r => r.name.toLowerCase().includes(q) || r.description.toLowerCase().includes(q)
-    );
-    return limit !== undefined ? filtered.slice(0, limit) : filtered;
-  }
 
   // FTS5 search; falls back to LIKE if the virtual table is not yet populated
   try {
@@ -265,7 +220,6 @@ export async function searchRecipes(query: string, limit?: number): Promise<Reci
 
 export async function getRandomRecipes(limit: number): Promise<Recipe[]> {
   const db = await getDatabase();
-  if (!db) return shuffled(mockRecipes).slice(0, limit);
 
   const rows = await db.getAllAsync<RecipeRow>(
     'SELECT * FROM recipes ORDER BY RANDOM() LIMIT ?',
@@ -279,9 +233,6 @@ export async function getRecipesExcluding(
   limit: number
 ): Promise<Recipe[]> {
   const db = await getDatabase();
-  if (!db) {
-    return mockRecipes.filter(r => !excludeIds.includes(r.id)).slice(0, limit);
-  }
 
   if (excludeIds.length === 0) {
     return getAllRecipes(limit);

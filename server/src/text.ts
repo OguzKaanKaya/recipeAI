@@ -1,6 +1,6 @@
-/** Collapses line breaks and repeated spaces. */
+/** Collapses line breaks and repeated spaces, and joins letters stored as base + accent. */
 export function cleanText(value: string): string {
-  return value.replace(/\s+/g, ' ').trim();
+  return value.normalize('NFC').replace(/\s+/g, ' ').trim();
 }
 
 /** Lowercases with Turkish rules and drops accents, so "corba" matches "Çorba". */

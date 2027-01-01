@@ -12,7 +12,9 @@
     "migrate": "node --env-file-if-exists=.env src/migrate.ts",
     "import": "node --env-file-if-exists=.env src/import.ts",
     "typecheck": "tsc --noEmit",
-    "test": "node --test \"test/*.test.ts\""
+    "test": "node --test \"test/*.test.ts\"",
+    "upload-images": "node --env-file-if-exists=.env src/upload-images.ts",
+    "build:app-db": "node src/build-app-db.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1200.0",

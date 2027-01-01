@@ -1,6 +1,7 @@
 import { parseArgs } from 'node:util';
 import { withClient } from './db.ts';
-import { importRecipes, readSqliteRecipes } from './importer.ts';
+import { importRecipes } from './importer.ts';
+import { readRecipes } from './source.ts';
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
@@ -13,7 +14,7 @@ if (!file) {
 }
 
 try {
-  const recipes = await readSqliteRecipes(file);
+  const recipes = await readRecipes(file);
   const dryRun = values['dry-run'] ?? false;
   const result = await withClient((db) =>
     importRecipes(db, recipes, { dryRun, allowRename: values['allow-rename'] })
