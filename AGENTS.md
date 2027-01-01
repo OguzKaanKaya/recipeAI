@@ -10,7 +10,8 @@ A mobile app (iOS and Android) with a Turkish (default) and English interface:
 - **Recipes (Tarifler):** Shows recipes from a local database in four widgets: Popüler (Popular), Favoriler (Favorites), Sana Özel (For You), Hızlı Tarifler (Quick Recipes).
 - **Home (Ana Sayfa):** The user types ingredients or a request, picks filters, and gets 3 recipe suggestions from Gemini.
 - **Calorie analysis:** The user takes a photo or picks one from the gallery; Gemini returns a calorie and macro estimate.
-- **Settings (Ayarlar):** Food preferences, default servings, language, privacy, and about pages. Preferences only affect AI suggestions.
+- **Welcome:** Shown once, on first launch. Asks for the user's goal; losing or gaining weight opens a short form that calculates a daily calorie goal, and discovering recipes skips it.
+- **Settings (Ayarlar):** Daily calorie goal, food preferences, default servings, language, privacy, and about pages. Preferences only affect AI suggestions.
 - There are no user accounts and no cloud sync. The app does not use the backend in `server/` yet (section 9).
 
 ## 2. Technology and versions
@@ -53,7 +54,7 @@ Source: `package.json`
 | `types/` | `Recipe`, `LLMResponse`, `CalorieResult`, and shared types |
 | `data/` | The bundled `recipes.db` and the fallback `mockRecipes.ts` |
 | `recipesai_db/` | Source copy of the database, edited in DataGrip |
-| `utils/` | `delay`; only used by the mock services |
+| `utils/` | `calorieTarget` (daily calorie formula); `delay` is only used by the mock services |
 | `assets/` | `brand/` (app icon, splash) and `screens/` (README images) |
 | `server/` | Recipe API (section 9); has its own `package.json` and is excluded from the root `tsconfig.json` |
 
@@ -85,7 +86,7 @@ Gemini has no mock fallback; it throws an error message.
 | `store/favoritesStore.ts` | `favorites` (list of IDs), `savedAiRecipes` (full recipes) | Yes, AsyncStorage key `favorites-storage` |
 | `store/calorieStore.ts` | Analysis result, loading and error state | No |
 | `store/filterStore.ts` | Selected filter IDs | No |
-| `store/settingsStore.ts` | Language, servings, food preferences | Yes, AsyncStorage key `settings-storage` |
+| `store/settingsStore.ts` | Language, servings, food preferences, goal, body details, `onboarded` | Yes, AsyncStorage key `settings-storage` |
 
 ### Gemini (`services/geminiService.ts`)
 - **Recipe suggestions:** `RecipeSearchBox` → `suggestRecipes(text, filters)`. Filters, servings, and the food preferences from Settings go into the prompt; they are not used in database queries.
@@ -157,6 +158,9 @@ Existing code has some exceptions. These rules apply to new and changed code; do
 - An open overlay updates when its list changes. Don't remove the syncing `useEffect` in `recipes.tsx`.
 
 ### Other decisions
+- `app/_layout.tsx` waits for the saved settings, then opens `welcome` or the tabs with `Stack.Protected`. Add new root screens inside the `onboarded` group.
+- The calorie goal (`utils/calorieTarget.ts`) uses Mifflin-St Jeor: 15% below need to lose, 10% above to gain. Keep the limits: no goal under 18, no deficit when underweight (BMI < 18.5), and a minimum of 1200/1500 kcal.
+- Body details stay on the phone and are not sent to Gemini. The app does not track meals; users subtract calories themselves.
 - The tab order is fixed: Tarifler, Ana Sayfa, Ayarlar.
 - The tab bar uses the types from `expo-router/js-tabs` and the `emitter` / `navigateToTab` props. Don't add `@react-navigation/*`.
 - Android uses a semi-transparent background instead of blur (`GlassContainer`), for performance.
@@ -246,7 +250,7 @@ Priority: 1–4 high, 5–9 medium, 10–16 low.
 
 1. Finish Phase 2 (deploy, import the ~700 recipes), then build Phases 3 and 4. This covers known issues 1 and 2.
 2. Fix the other high-priority issues (3 and 4), and test the SDK 58 version on iOS and Android devices.
-3. Extend Settings: feedback address (`constants/links.ts`), daily calorie goal (needs a food log), reminders, dark theme. Update the privacy text when the backend goes live.
+3. Extend Settings: feedback address (`constants/links.ts`), food log (optional), reminders, dark theme. Update the privacy text when the backend goes live.
 4. **Decision pending:** a separate `userdata.db` for user interactions (`user_signals` and `recipe_interactions` tables). It is not settled whether this will be built.
 5. A signal-based recommendation engine for "Sana Özel"; depends on item 4.
 6. UX candidate: users can mistake the widget card for the recipe list; a short recipe preview could be added to the card.

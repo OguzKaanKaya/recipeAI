@@ -13,6 +13,7 @@ import SettingsSection from '../../components/settings/SettingsSection';
 import { useStrings } from '../../hooks/useStrings';
 import { MAX_SERVINGS, MIN_SERVINGS, useSettingsStore } from '../../store/settingsStore';
 import { Language } from '../../types/settings';
+import { calculateCalorieTarget } from '../../utils/calorieTarget';
 
 const LANGUAGES: { id: Language; label: string }[] = [
   { id: 'tr', label: 'Türkçe' },
@@ -29,6 +30,11 @@ export default function SettingsScreen() {
   const setServings = useSettingsStore((state) => state.setServings);
   const diet = useSettingsStore((state) => state.diet);
 
+  const goal = useSettingsStore((state) => state.goal);
+  const profile = useSettingsStore((state) => state.profile);
+  const calorieTarget =
+    profile && goal && goal !== 'recipes' ? calculateCalorieTarget(profile, goal).target : null;
+
   const handleFeedback = useCallback(() => {
     Linking.openURL(`mailto:${FEEDBACK_EMAIL}?subject=RecipeAI`).catch(() =>
       Alert.alert(s.common.error, s.settings.feedbackError(FEEDBACK_EMAIL))
@@ -43,6 +49,12 @@ export default function SettingsScreen() {
         <SettingsSection title={s.settings.nutrition}>
           <SettingsRow
             first
+            icon="fire"
+            label={s.settings.calorieGoal}
+            value={calorieTarget ? `${calorieTarget} kcal` : s.settings.calorieGoalEmpty}
+            onPress={() => router.push('/calorie-goal')}
+          />
+          <SettingsRow
             icon="food-apple-outline"
             label={s.settings.preferences}
             value={s.preferences.diets[diet]}

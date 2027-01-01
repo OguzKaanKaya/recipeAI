@@ -1,4 +1,4 @@
-import { AvoidId, Diet, FilterId, Language } from '../types/settings';
+import { ActivityLevel, AvoidId, Diet, FilterId, Gender, Goal, Language } from '../types/settings';
 
 /**
  * Arayüz metinleri. Yeni bir metin eklerken iki dile de ekleyin;
@@ -89,8 +89,51 @@ const tr = {
     steps: 'Yapılışı',
     source: 'Tarif ve fotoğraf: TheMealDB',
   },
+  welcome: {
+    title: 'Hoş geldin! Amacın ne?',
+    text: 'Seçimini daha sonra Ayarlar bölümünden değiştirebilirsin.',
+    goals: {
+      lose: { label: 'Kilo vermek', hint: 'Günlük kalorini hesaplayalım' },
+      gain: { label: 'Kilo almak', hint: 'Günlük kalorini hesaplayalım' },
+      recipes: { label: 'Yeni tarifler keşfetmek', hint: 'Form doldurmadan başla' },
+    } as Record<Goal, { label: string; hint: string }>,
+    formTitle: 'Seni tanıyalım',
+    formText: 'Günlük kalorini hesaplamak için birkaç bilgi gerekiyor. Bilgilerin telefonunda kalır.',
+    skip: 'Şimdilik geç',
+    start: 'Kaydet ve başla',
+    otherLanguage: 'English',
+  },
+  calorieGoal: {
+    intro: 'Yediklerinin kalorisini bu değerden kendin düşebilirsin; uygulama yediklerini takip etmez.',
+    goal: 'Amacın',
+    gender: 'Cinsiyet',
+    genders: {
+      female: 'Kadın',
+      male: 'Erkek',
+      unspecified: 'Belirtmek istemiyorum',
+    } as Record<Gender, string>,
+    fields: { age: 'Yaş', height: 'Boy (cm)', weight: 'Kilo (kg)' },
+    range: (field: string, min: number, max: number) => `${field}: ${min} ile ${max} arasında olmalı.`,
+    underage: '18 yaşından küçükler için kalori hedefi hesaplamıyoruz. Bu adımı geçebilirsin.',
+    activity: 'Ne kadar hareketlisin?',
+    activities: {
+      sedentary: { label: 'Hareketsiz', hint: 'Günün çoğu oturarak geçiyor.' },
+      light: { label: 'Az hareketli', hint: 'Haftada 1-3 gün hafif egzersiz.' },
+      moderate: { label: 'Hareketli', hint: 'Haftada 3-5 gün egzersiz.' },
+      high: { label: 'Çok hareketli', hint: 'Haftada 6-7 gün yoğun egzersiz.' },
+    } as Record<ActivityLevel, { label: string; hint: string }>,
+    resultLabel: 'Günlük kalori hedefin',
+    maintenance: (n: number) => `Kilonu korumak için yaklaşık ${n} kcal gerekir.`,
+    underweight: 'Kilon boyuna göre zaten düşük. Bu yüzden kilonu koruyacak değeri gösteriyoruz.',
+    disclaimer:
+      'Bu bir tahmindir, tıbbi tavsiye değildir. Hamileysen, emziriyorsan veya bir sağlık sorunun varsa doktoruna danış.',
+    save: 'Kaydet',
+    remove: 'Hedefi ve bilgilerimi sil',
+  },
   settings: {
     title: 'Ayarlar',
+    calorieGoal: 'Günlük kalori',
+    calorieGoalEmpty: 'Hesapla',
     nutrition: 'Beslenme',
     app: 'Uygulama',
     support: 'Destek',
@@ -145,7 +188,7 @@ const tr = {
     sections: [
       {
         heading: 'Telefonunda kalanlar',
-        body: 'Favorilerin ve ayarların yalnızca bu telefonda saklanır. Uygulamada hesap yoktur. Uygulamayı silersen bu bilgiler de silinir.',
+        body: 'Favorilerin, ayarların ve kalori hesabı için girdiğin yaş, cinsiyet, boy, kilo ve hareket bilgilerin yalnızca bu telefonda saklanır. Uygulamada hesap yoktur. Uygulamayı silersen bu bilgiler de silinir.',
       },
       {
         heading: 'Yapay zekaya gönderilenler',
@@ -246,8 +289,47 @@ const en: Strings = {
     steps: 'Instructions',
     source: 'Recipe and photo: TheMealDB',
   },
+  welcome: {
+    title: 'Welcome! What is your goal?',
+    text: 'You can change this later in Settings.',
+    goals: {
+      lose: { label: 'Lose weight', hint: 'We will calculate your daily calories' },
+      gain: { label: 'Gain weight', hint: 'We will calculate your daily calories' },
+      recipes: { label: 'Discover new recipes', hint: 'Start without filling in a form' },
+    },
+    formTitle: 'About you',
+    formText: 'We need a few details to calculate your daily calories. They stay on your phone.',
+    skip: 'Skip for now',
+    start: 'Save and start',
+    otherLanguage: 'Türkçe',
+  },
+  calorieGoal: {
+    intro: 'You can subtract what you eat from this number yourself; the app does not track your meals.',
+    goal: 'Your goal',
+    gender: 'Gender',
+    genders: { female: 'Female', male: 'Male', unspecified: 'Prefer not to say' },
+    fields: { age: 'Age', height: 'Height (cm)', weight: 'Weight (kg)' },
+    range: (field, min, max) => `${field} must be between ${min} and ${max}.`,
+    underage: 'We do not calculate calorie goals for people under 18. You can skip this step.',
+    activity: 'How active are you?',
+    activities: {
+      sedentary: { label: 'Not active', hint: 'You sit for most of the day.' },
+      light: { label: 'Lightly active', hint: 'Light exercise 1-3 days a week.' },
+      moderate: { label: 'Active', hint: 'Exercise 3-5 days a week.' },
+      high: { label: 'Very active', hint: 'Hard exercise 6-7 days a week.' },
+    },
+    resultLabel: 'Your daily calorie goal',
+    maintenance: (n) => `You need about ${n} kcal to keep your current weight.`,
+    underweight: 'Your weight is already low for your height, so we show the amount that maintains it.',
+    disclaimer:
+      'This is an estimate, not medical advice. If you are pregnant, breastfeeding, or have a health condition, ask your doctor.',
+    save: 'Save',
+    remove: 'Delete my goal and details',
+  },
   settings: {
     title: 'Settings',
+    calorieGoal: 'Daily calories',
+    calorieGoalEmpty: 'Calculate',
     nutrition: 'Food',
     app: 'App',
     support: 'Support',
@@ -301,7 +383,7 @@ const en: Strings = {
     sections: [
       {
         heading: 'What stays on your phone',
-        body: 'Your favorites and settings are stored only on this phone. The app has no accounts. Deleting the app also deletes this information.',
+        body: 'Your favorites, settings, and the age, gender, height, weight, and activity details you enter for the calorie goal are stored only on this phone. The app has no accounts. Deleting the app also deletes this information.',
       },
       {
         heading: 'What is sent to the AI',

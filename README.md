@@ -15,6 +15,7 @@ RecipeAI is a mobile app for iOS and Android. It suggests recipes from the ingre
 - **Recipes:** popular, quick, random, and favorite recipes, stored on the device
 - **AI suggestions:** three recipes based on your ingredients, filters, and food preferences
 - **Calorie estimate:** calories and macros from a camera or gallery photo
+- **Daily calorie goal:** calculated on the device from a short form, optional
 - **Settings:** diet, foods to avoid, default servings, and language
 
 ## Setup
