@@ -1,6 +1,11 @@
-import { Hono } from 'hono';
+import { Hono, type Context } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
+import { analyzeFood, parseImageInput, parseSuggestInput, suggestRecipes } from './ai.ts';
+import type { AiOptions } from './aiConfig.ts';
 import type { Db } from './db.ts';
+import { invalid, RequestError } from './errors.ts';
 import { SIGNED_URL_SECONDS, type SignImage } from './images.ts';
+import { countRequest } from './limits.ts';
 import {
   getRandomRecipes,
   getRecipesByIds,
@@ -12,19 +17,6 @@ import {
 
 const MAX_IDS = 100;
 const MAX_TEXT_LENGTH = 100;
-
-class RequestError extends Error {
-  readonly status: 400 | 404 | 503;
-  readonly code: string;
-
-  constructor(status: 400 | 404 | 503, code: string, message: string) {
-    super(message);
-    this.status = status;
-    this.code = code;
-  }
-}
-
-const invalid = (message: string) => new RequestError(400, 'invalid_request', message);
 
 /** Reads a whole number from the query string and checks its range. */
 function parseInteger(value: string | undefined, name: string, min: number, max: number) {
@@ -54,7 +46,21 @@ function parseChoice<T extends string>(
   return choice;
 }
 
-export function createApp(db: Db, signImage: SignImage | null): Hono {
+async function readJson(c: Context): Promise<unknown> {
+  try {
+    return await c.req.json();
+  } catch (err) {
+    if (err instanceof RequestError) throw err;
+    throw invalid('İstek geçersiz.');
+  }
+}
+
+/** `signImage` and `ai` are null when their variables are not set; only those endpoints are off then. */
+export function createApp(
+  db: Db,
+  signImage: SignImage | null,
+  ai: AiOptions | null = null
+): Hono {
   const app = new Hono();
 
   app.get('/health', async (c) => {
@@ -108,12 +114,48 @@ export function createApp(db: Db, signImage: SignImage | null): Hono {
     return c.redirect(await signImage(key), 302);
   });
 
+  if (ai) {
+    const { generate, limits, maxRequestBytes } = ai;
+    app.use(
+      '/ai/*',
+      bodyLimit({
+        maxSize: maxRequestBytes,
+        onError: () => {
+          throw new RequestError(413, 'too_large', 'Fotoğraf çok büyük. Lütfen daha küçük bir fotoğraf dene.');
+        },
+      })
+    );
+    // Called after the input is checked, so invalid requests don't count.
+    const count = async (c: Context) => {
+      // Set by Railway. Requests without it, as in local use, share one counter.
+      const left = await countRequest(db, limits, c.req.header('x-real-ip') ?? 'unknown');
+      c.header('X-RateLimit-Remaining', String(left));
+    };
+
+    app.post('/ai/suggest', async (c) => {
+      const input = parseSuggestInput(await readJson(c));
+      await count(c);
+      return c.json(await suggestRecipes(generate, input));
+    });
+
+    app.post('/ai/analyze', async (c) => {
+      const image = parseImageInput(await readJson(c));
+      await count(c);
+      return c.json(await analyzeFood(generate, image));
+    });
+  } else {
+    app.post('/ai/*', () => {
+      throw new RequestError(503, 'ai_unavailable', 'Yapay zekâ özellikleri şu anda kullanılamıyor.');
+    });
+  }
+
   app.notFound((c) =>
     c.json({ error: { code: 'not_found', message: 'Sayfa bulunamadı.' } }, 404)
   );
 
   app.onError((err, c) => {
     if (err instanceof RequestError) {
+      if (err.retryAfterSeconds) c.header('Retry-After', String(err.retryAfterSeconds));
       return c.json({ error: { code: err.code, message: err.message } }, err.status);
     }
     console.error(`[api] ${c.req.method} ${c.req.path}:`, err);
