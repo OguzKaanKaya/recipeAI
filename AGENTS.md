@@ -204,7 +204,7 @@ Don't change these without an explicit request.
 Priority: 1 high, 2 medium, 3–7 low.
 
 1. **Swiping down doesn't close the overlays on Android** (seen on an emulator); the X button works. `PanGestureHandler` is deprecated, and there is no `GestureHandlerRootView` inside the Modals. → `components/recipes/ExpandedOverlay.tsx`, `components/recipes/RecipeDetailOverlay.tsx`
-2. **SDK 58 has only been tested in Expo Go.** Still open: the Android release build (R8 is on by default) and an iOS build. The green design, settings, and welcome screens work on an Android emulator and on the project owner's phone (platform not recorded), so check the other platform before release.
+2. **SDK 58 has only been tested in Expo Go.** Still open: the Android release build (R8 is on by default) and an iOS build. The green design, settings, and welcome screens work on a real iPhone and on an Android emulator, but have not been tested on a real Android phone.
 3. **New photos can take 3–7 seconds after very fast scrolling.** The Bucket needs about 1 second per photo the first time; smaller list images would help.
 4. **Three recipes have a single step** (`mealdb-53076`, `mealdb-53236`, `mealdb-53371`), and Şakşuka, Cacık, and Karidesli Tom Yum Çorbası each appear twice.
 5. **Unused code:** `types/common.ts`, `clearFilters`, `setAnalyzing` and `setResult` in the calorie store, the `initialLayout` prop of `ExpandedOverlay`, the `better-sqlite3` package, and the repository's search, tag, category, single-recipe, all-recipes, and exclusion queries.
