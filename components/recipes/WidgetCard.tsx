@@ -31,7 +31,7 @@ const WidgetCard = React.memo(({
   style,
   accessibilityLabel,
 }: Props) => {
-  const cardRef = useRef<View>(null);
+  const cardRef = useRef<React.ComponentRef<typeof View>>(null);
 
   const handlePress = useCallback(() => {
     cardRef.current?.measure((x, y, width, height, pageX, pageY) => {

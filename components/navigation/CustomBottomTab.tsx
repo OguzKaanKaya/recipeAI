@@ -13,7 +13,7 @@ const { width } = Dimensions.get('window');
  * Özelleştirilmiş Bottom Tab Bar bileşeni.
  * Floating (yüzen) yapıdadır ve Glassmorphism efekti kullanır.
  */
-const CustomBottomTab = ({ state, descriptors, navigation }: BottomTabBarProps) => {
+const CustomBottomTab = ({ state, descriptors, emitter, navigateToTab }: BottomTabBarProps) => {
   return (
     <View style={styles.outerContainer}>
       <GlassContainer style={styles.container}>
@@ -22,14 +22,14 @@ const CustomBottomTab = ({ state, descriptors, navigation }: BottomTabBarProps) 
           const isFocused = state.index === index;
 
           const onPress = () => {
-            const event = navigation.emit({
+            const event = emitter.emit({
               type: 'tabPress',
               target: route.key,
               canPreventDefault: true,
             });
 
             if (!isFocused && !event.defaultPrevented) {
-              navigation.navigate(route.name);
+              navigateToTab(route.key);
             }
           };
 
