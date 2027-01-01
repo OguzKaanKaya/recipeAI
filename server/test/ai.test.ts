@@ -15,6 +15,7 @@ const RECIPE = {
   description: 'Hızlı bir kahvaltı.',
   calories: 280,
   prepTime: 15,
+  servings: 2,
   protein: 18,
   carbs: 6,
   fat: 20,
@@ -117,7 +118,7 @@ test('invalid requests return 400, and are neither sent nor counted', async () =
 });
 
 test('unusable answers return 502, requests unrelated to food 422', async () => {
-  for (const value of [null, [], {}, { recipes: 'x' }, { recipes: [{ ...RECIPE, calories: 1e9 }] }]) {
+  for (const value of [null, [], {}, { recipes: 'x' }, { recipes: [{ ...RECIPE, calories: 1e9 }] }, { recipes: [{ ...RECIPE, servings: 0 }] }]) {
     answer = value;
     assert.equal((await post('/ai/suggest', { text: 'a' })).status, 502);
   }

@@ -204,7 +204,7 @@ Priority: 1–3 high, 4–7 medium, 8–13 low.
 
 ## 9. Planned: Backend (Planlanan: Backend)
 
-**Status: Phases 1 and 2 are done.** The API runs on Railway at `https://recipeai-production-690a6702.up.railway.app` with all 562 recipes and images. **The Phase 3 code is written but not deployed or tried with a real key. Phase 4 is NOT built:** the app still uses local SQLite and calls Gemini directly, as sections 1–8 describe.
+**Status: Phases 1–3 are done.** The API runs on Railway at `https://recipeai-production-690a6702.up.railway.app` with all 562 recipes, images, and the AI endpoints. **Phase 4 is NOT built:** the app still uses local SQLite and calls Gemini directly, as sections 1–8 describe.
 
 ### Structure
 - Railway (Hobby plan, with a spending limit), in a `server/` folder in this repository. Images are in a private Railway Bucket. **Railway deploys from `main`, not `dev`:** work on `dev`, then open a pull request to `main`; merging it deploys the server.
@@ -221,7 +221,7 @@ Priority: 1–3 high, 4–7 medium, 8–13 low.
 ### Phase 3 — Gemini
 - `POST /ai/suggest` (`{ text, filters }` → `LLMResponse`) and `POST /ai/analyze` (`{ image }`, base64 → `{ name, calories, protein, carbs, fat }`). The key lives only on the server (`GEMINI_API_KEY`).
 - `gemini.ts` uses the Interactions API with `store: false`. Never log or store the user's text, photo, or IP; IPs are hashed with `IP_HASH_SECRET`. If either variable is missing, only the AI endpoints are off.
-- Limits (`limits.ts`, table `ai_usage`), adjustable through Railway variables: 20 requests per hour per IP, 200 per day in total (Turkish time), 10 MB per request. Still to test on Railway: whether a forged `X-Real-IP` gets around the IP limit.
+- Limits (`limits.ts`, table `ai_usage`), adjustable through Railway variables: 20 requests per hour per IP, 200 per day in total (Turkish time), 10 MB per request. Tested live: forged `X-Real-IP` and `X-Forwarded-For` headers don't get around the IP limit.
 - Use `gemini-3.5-flash-lite`; `gemini-2.5-flash` is retired. The free plan is used for now. **Switch to the paid plan before release:** on the free plan, Google uses submitted content, including photos, to improve its products and people may review it, and the terms don't allow offering the app in the EEA, the UK, or Switzerland.
 - The Gemini terms also exclude apps likely to be used by people under 18. Settle the store age rating before release.
 ### Phase 4 — App
@@ -236,7 +236,7 @@ Priority: 1–3 high, 4–7 medium, 8–13 low.
 
 ## 10. Next steps
 
-1. Deploy and test Phase 3, then build Phase 4. This covers known issue 1.
+1. Build Phase 4. This covers known issue 1.
 2. Settle the TheMealDB terms (issue 2), fix issues 3 and 4, and test on iOS and Android devices.
 3. Build the real Settings screen: profile, language, notifications.
 4. **Decision pending:** a separate `userdata.db` for user interactions (`user_signals` and `recipe_interactions` tables). It is not settled whether this will be built.
