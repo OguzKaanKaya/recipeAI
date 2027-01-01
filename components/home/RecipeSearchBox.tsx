@@ -10,12 +10,12 @@ import { suggestRecipes } from '../../services/geminiService';
 import { useFilterStore } from '../../store/filterStore';
 import { LLMResponse, Recipe } from '../../types/recipe';
 import AnimatedPressable from '../shared/AnimatedPressable';
-import GlassContainer from '../shared/GlassContainer';
+import RecipeImage from '../shared/RecipeImage';
 import RecipeDetailOverlay from '../recipes/RecipeDetailOverlay';
 
 /**
  * Yapay zeka destekli tarif arama kutusu.
- * Kullanıcının girdiği malzemelere göre mockLLMService üzerinden öneri alır.
+ * Kullanıcının girdiği malzemelere göre geminiService üzerinden öneri alır.
  */
 const RecipeSearchBox = React.memo(() => {
   const [input, setInput] = useState('');
@@ -44,7 +44,7 @@ const RecipeSearchBox = React.memo(() => {
 
   return (
     <View style={styles.outerContainer}>
-      <GlassContainer style={styles.container}>
+      <View style={styles.container}>
         <TextInput
           style={styles.input}
           placeholder="Malzemelerini yaz..."
@@ -68,11 +68,11 @@ const RecipeSearchBox = React.memo(() => {
               accessibilityLabel="Tarif ara"
               accessibilityHint="Yapay zeka ile tarif önerisi al"
             >
-              <Feather name="arrow-right" size={20} color="#FFFFFF" />
+              <Feather name="arrow-right" size={20} color={colors.onAccent} />
             </AnimatedPressable>
           )}
         </View>
-      </GlassContainer>
+      </View>
 
       {result && result.recipes.length > 0 && (
         <Animated.View
@@ -80,7 +80,7 @@ const RecipeSearchBox = React.memo(() => {
           layout={Layout.springify()}
           style={styles.resultContainer}
         >
-          <Text style={styles.resultTitle}>Önerilen Tarifler ✨</Text>
+          <Text style={styles.resultTitle}>Önerilen tarifler</Text>
           {result.recipes.map((recipe) => (
             <AnimatedPressable
               key={recipe.id}
@@ -89,8 +89,11 @@ const RecipeSearchBox = React.memo(() => {
               accessibilityLabel={`${recipe.name} tarifinin detayını aç`}
               accessibilityRole="button"
             >
-              <View style={[styles.recipeDot, { backgroundColor: recipe.thumbnail }]} />
-              <Text style={styles.resultText}>{recipe.name}</Text>
+              <RecipeImage imageUrl={recipe.imageUrl} style={styles.recipeThumb} iconSize={20} />
+              <View style={styles.recipeTextGroup}>
+                <Text style={styles.recipeName} numberOfLines={2}>{recipe.name}</Text>
+                <Text style={styles.recipeMeta}>{recipe.prepTime} dk · {recipe.calories} kcal</Text>
+              </View>
               <Feather name="chevron-right" size={16} color={colors.textMuted} />
             </AnimatedPressable>
           ))}
@@ -148,15 +151,15 @@ const styles = StyleSheet.create({
     backgroundColor: colors.accent,
     width: 36,
     height: 36,
-    borderRadius: 12,
+    borderRadius: 18,
     justifyContent: 'center',
     alignItems: 'center',
     ...shadows.soft,
   },
   resultContainer: {
     marginTop: spacing.md,
-    backgroundColor: '#FFFFFF',
-    borderRadius: radius.md,
+    backgroundColor: colors.cardBg,
+    borderRadius: radius.lg,
     padding: spacing.lg,
     borderWidth: 1,
     borderColor: colors.borderSubtle,
@@ -171,30 +174,35 @@ const styles = StyleSheet.create({
   recipeRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
-    paddingVertical: spacing.xs,
+    gap: spacing.md,
+    paddingVertical: spacing.sm,
   },
-  recipeDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    flexShrink: 0,
+  recipeThumb: {
+    width: 46,
+    height: 46,
+    borderRadius: 14,
   },
-  resultText: {
-    fontFamily: typography.bodyFont,
-    fontSize: typography.caption,
-    color: colors.textSecondary,
-    lineHeight: typography.caption * 1.4,
+  recipeTextGroup: {
     flex: 1,
   },
+  recipeName: {
+    fontFamily: typography.bodyFontMedium,
+    fontSize: typography.bodySmall,
+    color: colors.textPrimary,
+  },
+  recipeMeta: {
+    fontFamily: typography.bodyFont,
+    fontSize: typography.label,
+    color: colors.textMuted,
+  },
   errorContainer: {
-    borderColor: '#FFCDD2',
-    backgroundColor: '#FFF5F5',
+    borderColor: colors.errorBorder,
+    backgroundColor: colors.errorBg,
   },
   errorText: {
     fontFamily: typography.bodyFont,
     fontSize: typography.caption,
-    color: '#C62828',
+    color: colors.errorText,
     lineHeight: typography.caption * 1.4,
   },
 });

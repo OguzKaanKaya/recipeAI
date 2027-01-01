@@ -44,7 +44,7 @@ Source: `package.json`
 | `components/calorie/` | Calorie counter, macro breakdown bars, macro cards |
 | `components/recipes/` | Widget card, list and detail overlays, list row, favorite button |
 | `components/navigation/` | Custom floating tab bar |
-| `components/shared/` | `AnimatedPressable` and `GlassContainer` |
+| `components/shared/` | `AnimatedPressable`, `GlassContainer`, and `RecipeImage` (photo from `imageUrl`, with a placeholder icon) |
 | `constants/` | Color, spacing/radius, typography, and shadow constants |
 | `services/` | Gemini and camera services; unused `mock*Service.ts` files |
 | `services/db/` | SQLite setup (`database.ts`) and all recipe queries (`recipeRepository.ts`) |
@@ -54,7 +54,7 @@ Source: `package.json`
 | `data/` | The bundled `recipes.db` and the fallback `mockRecipes.ts` |
 | `recipesai_db/` | Source copy of the database, edited in DataGrip |
 | `utils/` | `delay`; only used by the mock services |
-| `assets/` | README screenshots; not used by the app |
+| `assets/` | `brand/` (app icon, splash) and README screenshots |
 | `server/` | Recipe API (section 9); has its own `package.json` and is excluded from the root `tsconfig.json` |
 
 ## 4. Data flow
@@ -71,7 +71,7 @@ Tables: `recipes`, `recipe_tags`, `recipe_ingredients`, `recipe_steps`, `schema_
 Widget sources (`app/(tabs)/recipes.tsx`):
 - **Popüler:** `getPopularRecipes(20)`
 - **Sana Özel:** `getRandomRecipes(5)`; random, not personalized
-- **Hızlı Tarifler:** `getQuickRecipes(20)`; recipes that take 20 minutes or less
+- **Hızlı Tarifler:** `getQuickRecipes(20, 20)`; the 20 fastest recipes that take 20 minutes or less
 - **Favoriler:** `getRecipesByIds(favorites)` combined with `savedAiRecipes`
 
 ### Mock fallback
@@ -161,11 +161,14 @@ Existing code has some exceptions. These rules apply to new and changed code; do
 - Android uses a semi-transparent background instead of blur (`GlassContainer`), for performance.
 - AI recipes are stored as full objects because they don't exist in the database.
 - The filter color changes with `withTiming`. `withSpring` overshoots and makes the color flash.
-- The close and heart buttons in the detail header are stacked vertically; side by side, they cut off the "Yağ" (fat) value.
+- The recipe detail is full screen: photo on top with the close and heart buttons over it, macros in their own green strip.
+- Recipe photos come from `Recipe.imageUrl` (the API field); `RecipeImage` prefixes relative paths with `EXPO_PUBLIC_API_URL`; `servings` is optional and hidden when missing.
+- Recipes with a `mealdb-` ID show a TheMealDB source line in the detail view. Attribution is required; don't remove it.
+- Error colors stay red and are not part of the green palette.
 - There is no "Makrolar" (Macros) heading above the macro cards. The name of the analyzed food is shown in full, never truncated.
 - The camera or gallery opens 350 ms after the bottom sheet starts closing, so the Modal can finish closing.
 - `database.ts` uses `expo-file-system/legacy` for `documentDirectory`.
-- Visual language: warm cream background, serif headings (Playfair Display), DM Sans body text, glass-effect cards.
+- Visual language: dark green (`#12352B`) and plate beige (`#E8DDC7`) on a cream background, serif headings (Playfair Display), DM Sans body text, photo cards. No emoji in the interface.
 
 ### Animation constants
 Don't change these without an explicit request.
@@ -200,13 +203,13 @@ Priority: 1–4 high, 5–9 medium, 10–16 low.
 7. **Query errors are not caught.** The repository calls have no `catch`, so the widget stays empty. → `app/(tabs)/recipes.tsx`
 8. **No message appears if the AI returns an empty list.** → `components/home/RecipeSearchBox.tsx`
 9. **The mock fallback is invisible.** Database errors are swallowed without being logged. → `services/db/database.ts`
-10. **Large widgets show placeholder text:** "Tarif listesi yakında burada...". → `components/recipes/WidgetCard.tsx`
-11. **Tab buttons have no accessibility label.** → `components/navigation/CustomBottomTab.tsx`
+10. **No recipe has a photo until the API is connected;** a placeholder icon is shown. AI suggestions never have one. → `components/shared/RecipeImage.tsx`
+11. **The large widget shows one recipe but opens the whole list.** → `components/recipes/WidgetCard.tsx`
 12. **Raw Gemini responses are logged to the console.** → `services/geminiService.ts`
 13. **Some recipe texts contain stray line breaks.** → `data/recipes.db`
 14. **`npm run build:db` doesn't work;** `data/seed/build-db.js` is not in the repository. → `package.json`
 15. **Unused code:** `services/mock*Service.ts`, `utils/delay.ts`, `types/common.ts`, `clearFilters`, the `initialLayout` prop of `ExpandedOverlay`, and the repository's search, tag, category, single-recipe, all-recipes, and exclusion queries.
-16. **Outdated comments:** `RecipeSearchBox.tsx` mentions `mockLLMService`, the import comment in `ExpandedOverlay.tsx` mentions a fragment, and `mockRecipes.ts` says it is no longer used. None of them match the code.
+16. **Outdated comments:** the import comment in `ExpandedOverlay.tsx` mentions a fragment, and `mockRecipes.ts` says it is no longer used. Neither matches the code.
 
 ## 9. Planned: Backend (Planlanan: Backend)
 

@@ -69,7 +69,7 @@ const FavoriteButton = React.memo(({ recipeId, recipe, size = 20 }: Props) => {
         <Ionicons name="heart-outline" size={size} color={colors.favoriteInactive} />
       </Animated.View>
 
-      {/* Dolu kalp (kırmızı) */}
+      {/* Dolu kalp */}
       <Animated.View style={[StyleSheet.absoluteFill, styles.iconCenter, filledStyle]}>
         <Ionicons name="heart" size={size} color={colors.favoriteActive} />
       </Animated.View>

@@ -48,7 +48,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255,255,255,0.4)',
   },
   androidContainer: {
-    backgroundColor: 'rgba(245,240,232,0.92)',
+    backgroundColor: 'rgba(246,241,231,0.94)',
     overflow: 'hidden',
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.4)',

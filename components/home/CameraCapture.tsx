@@ -94,15 +94,17 @@ const CameraCapture = React.memo(() => {
   return (
     <>
       <View style={styles.container}>
-        <AnimatedPressable
-          onPress={openSheet}
-          style={styles.cameraButton}
-          scaleValue={0.9}
-          accessibilityLabel="Yemeği fotoğrafla"
-          accessibilityHint="Fotoğraf çekme veya galeriden seçme seçeneklerini gösterir"
-        >
-          <MaterialCommunityIcons name="camera" size={32} color="#FFFFFF" />
-        </AnimatedPressable>
+        <View style={styles.cameraRing}>
+          <AnimatedPressable
+            onPress={openSheet}
+            style={styles.cameraButton}
+            scaleValue={0.9}
+            accessibilityLabel="Yemeği fotoğrafla"
+            accessibilityHint="Fotoğraf çekme veya galeriden seçme seçeneklerini gösterir"
+          >
+            <MaterialCommunityIcons name="camera" size={32} color={colors.plate} />
+          </AnimatedPressable>
+        </View>
         <Text style={styles.cameraText}>Yemeğini fotoğrafla, kalorisini öğren</Text>
       </View>
 
@@ -163,6 +165,14 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: spacing.xxl,
   },
+  // Logodaki tabak kenarını çağrıştıran ince halka
+  cameraRing: {
+    padding: 5,
+    borderRadius: radius.pill,
+    borderWidth: 1.5,
+    borderColor: colors.accent,
+    marginBottom: spacing.md,
+  },
   cameraButton: {
     width: 80,
     height: 80,
@@ -170,9 +180,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.accent,
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: spacing.md,
-    ...shadows.medium,
-    shadowColor: colors.accent,
   },
   cameraText: {
     fontFamily: typography.bodyFontMedium,
@@ -181,14 +188,14 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   backdrop: {
-    backgroundColor: 'rgba(0,0,0,0.35)',
+    backgroundColor: colors.backdrop,
   },
   sheetWrapper: {
     flex: 1,
     justifyContent: 'flex-end',
   },
   sheet: {
-    backgroundColor: 'rgba(250,247,242,0.98)',
+    backgroundColor: colors.sheetBg,
     borderTopLeftRadius: radius.xl,
     borderTopRightRadius: radius.xl,
     borderWidth: 1,

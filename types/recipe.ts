@@ -12,9 +12,11 @@ export interface Recipe {
   carbs: number;   // gram
   fat: number;     // gram
   tags: string[];
-  thumbnail: string; // hex renk kodu veya resim URL'si
+  thumbnail: string; // hex renk kodu; fotoğraf için bkz. imageUrl
   ingredients: string[];
   steps: string[];
+  servings?: number; // kaynak vermiyorsa detayda gösterilmez
+  imageUrl?: string | null; // backend'den gelir; yoksa simge gösterilir
   category?: 'yemek' | 'icecek'; // DB entegrasyonunda zorunlu hale gelecek
 }
 

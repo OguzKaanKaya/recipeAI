@@ -2,17 +2,18 @@ import React, { useCallback } from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
 import { spacing } from '../../constants/spacing';
 import FilterChip from './FilterChip';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useFilterStore } from '../../store/filterStore';
 
-const CHIPS = [
-  "⚡ 15 dk'da Hazır",
-  "🌾 Gluten-free",
-  "🌿 Vegan",
-  "💪 Yüksek Protein",
-  "🥦 Vejetaryen",
-  "📉 Düşük Kalori",
-  "🍲 Tek Tencere",
-  "🍰 Tatlı"
+const CHIPS: { label: string; icon: keyof typeof MaterialCommunityIcons.glyphMap }[] = [
+  { label: "15 dk'da hazır", icon: 'lightning-bolt-outline' },
+  { label: 'Glutensiz', icon: 'barley-off' },
+  { label: 'Vegan', icon: 'leaf' },
+  { label: 'Yüksek protein', icon: 'arm-flex-outline' },
+  { label: 'Vejetaryen', icon: 'sprout-outline' },
+  { label: 'Düşük kalori', icon: 'trending-down' },
+  { label: 'Tek tencere', icon: 'pot-steam-outline' },
+  { label: 'Tatlı', icon: 'cupcake' },
 ];
 
 /**
@@ -33,11 +34,12 @@ const FilterChipRow = React.memo(() => {
       showsHorizontalScrollIndicator={false}
       contentContainerStyle={styles.container}
     >
-      {CHIPS.map((chip) => (
+      {CHIPS.map(({ label, icon }) => (
         <FilterChip
-          key={chip}
-          label={chip}
-          selected={selectedFilters.includes(chip)}
+          key={label}
+          label={label}
+          icon={icon}
+          selected={selectedFilters.includes(label)}
           onPress={handlePress}
         />
       ))}

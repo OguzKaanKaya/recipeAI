@@ -10,7 +10,7 @@ const buildShadow = (
   radius: number,
   elevation: number
 ) => ({
-  shadowColor: '#000',
+  shadowColor: '#12352B',
   shadowOffset: { width: 0, height: offsetY },
   shadowOpacity: opacity,
   shadowRadius: radius,

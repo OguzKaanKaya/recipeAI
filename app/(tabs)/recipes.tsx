@@ -33,7 +33,7 @@ export default function RecipesScreen() {
     getRandomRecipes(5).then(random =>
       setWidgetRecipes(prev => ({ ...prev, 'Sana Özel': random }))
     );
-    getQuickRecipes(20).then(quick =>
+    getQuickRecipes(20, 20).then(quick =>
       setWidgetRecipes(prev => ({ ...prev, 'Hızlı Tarifler': quick }))
     );
   }, []);

@@ -268,7 +268,7 @@ ExpandedOverlay.displayName = 'ExpandedOverlay';
 const styles = StyleSheet.create({
   backdrop: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(0,0,0,0.40)',
+    backgroundColor: colors.backdrop,
   },
   centerContainer: {
     flex: 1,
@@ -285,7 +285,7 @@ const styles = StyleSheet.create({
   glass: {
     flex: 1,
     borderRadius: 28,
-    backgroundColor: 'rgba(250,247,242,0.78)',
+    backgroundColor: colors.glassBg,
     borderWidth: 1.5,
     borderColor: 'rgba(255,255,255,0.55)',
   },
@@ -312,7 +312,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   title: {
-    fontFamily: typography.bodyFontBold,
+    fontFamily: typography.displayFont,
     fontSize: typography.heading2,
     color: colors.textPrimary,
   },
